@@ -38,6 +38,10 @@ Available commands in the image:
 
 ## Using in GitLab CI
 
+The examples pull the public GitHub Container Registry image. For a build
+pinned by digest, use the reference in the GitHub release's `IMAGE_REF` file.
+See [Downloads](downloads.md#docker).
+
 !!! note "Publishing both TriG and Turtle"
     The snippets below emit a single format for clarity. To publish **both** (as the
     `example-architecture-project` template does), loop over the formats and map each to
@@ -65,7 +69,7 @@ Available commands in the image:
 # .gitlab-ci.yml in your BPMN repository
 convert-to-rdf:
   stage: build
-  image: $CI_REGISTRY/linked-archi/linked-archi-tools/converters/converters:latest
+  image: ghcr.io/linked-archi/converters:1.3.0
   script:
     - bpmn2linkedarchi convert
         models/*.bpmn
@@ -86,7 +90,7 @@ convert-to-rdf:
 # .gitlab-ci.yml in a central catalog aggregation repo
 convert-catalog:
   stage: build
-  image: $CI_REGISTRY/linked-archi/linked-archi-tools/converters/converters:latest
+  image: ghcr.io/linked-archi/converters:1.3.0
   script:
     - backstage2linkedarchi convert
         collected-catalogs/*.yaml
@@ -106,7 +110,7 @@ convert-catalog:
 # .gitlab-ci.yml in your architecture docs repository
 convert-diagrams:
   stage: build
-  image: $CI_REGISTRY/linked-archi/linked-archi-tools/converters/converters:latest
+  image: ghcr.io/linked-archi/converters:1.3.0
   script:
     - plantuml2linkedarchi convert
         diagrams/*.puml
@@ -125,7 +129,7 @@ convert-diagrams:
 ```yaml
 convert-c4:
   stage: build
-  image: $CI_REGISTRY/linked-archi/linked-archi-tools/converters/converters:latest
+  image: ghcr.io/linked-archi/converters:1.3.0
   script:
     - structurizr2linkedarchi convert
         workspace.json
@@ -148,7 +152,7 @@ stages:
 
 convert:
   stage: convert
-  image: $CI_REGISTRY/linked-archi/linked-archi-tools/converters/converters:latest
+  image: ghcr.io/linked-archi/converters:1.3.0
   script:
     - bpmn2linkedarchi convert
         models/*.bpmn
@@ -162,12 +166,11 @@ convert:
 
 validate:
   stage: validate
-  image: $CI_REGISTRY/linked-archi/linked-archi-tools/converters/converters:latest
+  image: ghcr.io/linked-archi/converters:1.3.0
   script:
     # Exits non-zero on violations, so the job fails on its own.
-    - archimate2linkedarchi validate
+    - bpmn2linkedarchi validate
         --input out/models.trig
-        --shapes relationships
         --report shacl-report.ttl
   artifacts:
     when: always

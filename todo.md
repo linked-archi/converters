@@ -10,8 +10,8 @@ snapshot; legacy GitLab history and its v1.2.0 tag are retained separately.
 - [x] Include project licensing and third-party notices.
 - [x] Run Java 25 tests, distribution smoke checks, workflow lint and a snapshot secret scan.
 - [x] Validate the documentation with GitHub source and Pages URLs.
-- [ ] Verify the first GitHub main and release-tag workflows.
-- [ ] Verify anonymous release downloads, Pages and GHCR pulls by digest.
+- [x] Verify the first GitHub main and release-tag workflows.
+- [x] Verify anonymous release downloads, Pages and GHCR pulls by digest.
 - [ ] Migrate downstream consumers to the verified digest and URLs before retiring legacy publishing.
 
 ## Ongoing maintenance

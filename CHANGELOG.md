@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 1.3.0 — 2026-12-08
 
 ### GitHub publication
@@ -2431,7 +2433,7 @@ author typed survives in the retained literals — the same split PlantUML alrea
 lower-cases a label into an ID and leaves `skos:prefLabel` alone.
 
 This is an identity change under
-[ADR 0003](https://gitlab.com/linked-archi/linked-archi-tools/converters/converters/-/blob/main/docs/architecture/decisions/0003-identity-change.md).
+[ADR 0003](docs/architecture/decisions/0003-identity-change.md).
 A published Backstage graph needs re-conversion, and `IdentityLock` will report the move rather than
 republishing silently.
 
@@ -5203,6 +5205,6 @@ shape takes effect on the next run, with no converter rebuild or release.
 
 ### Documentation
 
-- New [Validation](https://linked-archi.gitlab.io/linked-archi-tools/converters/converters/validation/) page: the engine, where shapes come from, selecting your own, where fetched documents are stored, offline runs, shape coverage, exit codes and reading a report.
+- New [Validation](docs/validation.md) page: the engine, where shapes come from, selecting your own, where fetched documents are stored, offline runs, shape coverage, exit codes and reading a report.
 - Documented the emitted-RDF contract in `docs/config/ontology-alignment.md`, including the language-tagged labels and the endpoint rename above.
 - Corrected stale examples across the docs that still showed `arch:relSource` / `arch:relTarget` and untagged `skos:prefLabel` literals.
