@@ -1,0 +1,69 @@
+{
+  "__schema": {
+    "types": [
+      {
+        "name": "BaseFactSheet",
+        "kind": "INTERFACE",
+        "interfaces": null,
+        "fields": [
+          { "name": "id", "type": { "kind": "NON_NULL", "name": null, "ofType": { "kind": "SCALAR", "name": "ID" } } }
+        ]
+      },
+      {
+        "name": "Application",
+        "kind": "OBJECT",
+        "interfaces": [{ "name": "BaseFactSheet" }],
+        "fields": [
+          { "name": "id", "type": { "kind": "NON_NULL", "name": null, "ofType": { "kind": "SCALAR", "name": "ID" } } },
+          { "name": "displayName", "type": { "kind": "SCALAR", "name": "String" } },
+          { "name": "functionalSuitability", "type": { "kind": "ENUM", "name": "FunctionalSuitability" } },
+          { "name": "category", "type": { "kind": "ENUM", "name": "ApplicationCategory" } },
+          { "name": "alternatives", "type": { "kind": "LIST", "name": null, "ofType": { "kind": "SCALAR", "name": "String" } } },
+          { "name": "lifecycle", "type": { "kind": "OBJECT", "name": "Lifecycle" } },
+          { "name": "completion", "type": { "kind": "OBJECT", "name": "FactSheetCompletion" } },
+          { "name": "relApplicationToITComponent", "type": { "kind": "OBJECT", "name": "ApplicationToITComponentConnection" } },
+          { "name": "relApplicationToBusinessCapability", "type": { "kind": "OBJECT", "name": "ApplicationToBusinessCapabilityConnection" } },
+          { "name": "relApplicationToOwningTeam", "type": { "kind": "OBJECT", "name": "ApplicationToOwningTeamConnection" } },
+          { "name": "relToParent", "type": { "kind": "OBJECT", "name": "ToParentConnection" } },
+          { "name": "relToChild", "type": { "kind": "OBJECT", "name": "ToChildConnection" } }
+        ]
+      },
+      {
+        "name": "BusinessCapability",
+        "kind": "OBJECT",
+        "interfaces": [{ "name": "BaseFactSheet" }],
+        "fields": [
+          { "name": "id", "type": { "kind": "NON_NULL", "name": null, "ofType": { "kind": "SCALAR", "name": "ID" } } },
+          { "name": "level", "type": { "kind": "SCALAR", "name": "Int" } },
+          { "name": "relBusinessCapabilityToApplication", "type": { "kind": "OBJECT", "name": "Conn" } }
+        ]
+      },
+      {
+        "name": "ProductFamily",
+        "kind": "OBJECT",
+        "interfaces": [{ "name": "BaseFactSheet" }],
+        "fields": [
+          { "name": "id", "type": { "kind": "NON_NULL", "name": null, "ofType": { "kind": "SCALAR", "name": "ID" } } },
+          { "name": "strategicImportance", "type": { "kind": "SCALAR", "name": "String" } },
+          { "name": "relProductFamilyToApplication", "type": { "kind": "OBJECT", "name": "Conn" } }
+        ]
+      },
+      {
+        "name": "Tag",
+        "kind": "OBJECT",
+        "interfaces": [],
+        "fields": [
+          { "name": "name", "type": { "kind": "SCALAR", "name": "String" } }
+        ]
+      },
+      {
+        "name": "__Type",
+        "kind": "OBJECT",
+        "interfaces": [{ "name": "BaseFactSheet" }],
+        "fields": [
+          { "name": "name", "type": { "kind": "SCALAR", "name": "String" } }
+        ]
+      }
+    ]
+  }
+}

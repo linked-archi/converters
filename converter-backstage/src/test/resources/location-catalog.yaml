@@ -1,0 +1,51 @@
+# Locations, the kind that tells the catalog where to read descriptors, beside the entities they bring in.
+---
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata:
+  name: bookings-catalog
+  description: Every descriptor of the bookings estate.
+spec:
+  type: url
+  targets:
+    - https://git.bookings.example.org/bookings/booking-service/blob/main/catalog-info.yaml
+    - ./teams/catalog-info.yaml
+  presence: optional
+---
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata:
+  name: local-examples
+spec:
+  type: file
+  target: ../../examples/all.yaml
+---
+# A type an integration adds rather than one the catalog documents.
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata:
+  name: discovered-repositories
+spec:
+  type: bookings-discovery
+  target: https://git.bookings.example.org/bookings
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: booking-service
+  annotations:
+    backstage.io/managed-by-location: url:https://git.bookings.example.org/bookings/booking-service/blob/main/catalog-info.yaml
+spec:
+  type: service
+  lifecycle: production
+  owner: group:team-bookings
+  # A Location's field on another kind: here it is a house field.
+  target: staging
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: team-bookings
+spec:
+  type: team
+  children: []

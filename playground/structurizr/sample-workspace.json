@@ -1,0 +1,141 @@
+{
+  "name": "Payment Platform",
+  "description": "C4 model of a payment processing platform.",
+  "model": {
+    "people": [
+      {
+        "id": "1",
+        "name": "Merchant",
+        "description": "A business that accepts payments.",
+        "tags": "Element,Person",
+        "relationships": [
+          {
+            "id": "10",
+            "sourceId": "1",
+            "destinationId": "2",
+            "description": "Processes payments via",
+            "technology": "HTTPS/JSON"
+          }
+        ]
+      },
+      {
+        "id": "6",
+        "name": "Customer",
+        "description": "An end-user making a purchase.",
+        "tags": "Element,Person",
+        "relationships": [
+          {
+            "id": "11",
+            "sourceId": "6",
+            "destinationId": "2",
+            "description": "Makes payment via",
+            "technology": "HTTPS"
+          }
+        ]
+      }
+    ],
+    "softwareSystems": [
+      {
+        "id": "2",
+        "name": "Payment Gateway",
+        "description": "Handles card authorisation, capture, and settlement.",
+        "tags": "Element,Software System",
+        "containers": [
+          {
+            "id": "3",
+            "name": "API Service",
+            "description": "REST API for payment operations.",
+            "technology": "Kotlin/Spring Boot",
+            "tags": "Element,Container",
+            "components": [
+              {
+                "id": "7",
+                "name": "Authorisation Controller",
+                "description": "Handles card auth requests.",
+                "technology": "Spring MVC",
+                "tags": "Element,Component"
+              },
+              {
+                "id": "8",
+                "name": "Fraud Checker",
+                "description": "Real-time fraud scoring.",
+                "technology": "Kotlin",
+                "tags": "Element,Component",
+                "relationships": [
+                  {
+                    "id": "12",
+                    "sourceId": "8",
+                    "destinationId": "5",
+                    "description": "Reads transaction history from",
+                    "technology": "JDBC"
+                  }
+                ]
+              }
+            ],
+            "relationships": [
+              {
+                "id": "13",
+                "sourceId": "3",
+                "destinationId": "4",
+                "description": "Publishes events to",
+                "technology": "AMQP"
+              }
+            ]
+          },
+          {
+            "id": "4",
+            "name": "Event Bus",
+            "description": "Async message broker for payment events.",
+            "technology": "RabbitMQ",
+            "tags": "Element,Container"
+          },
+          {
+            "id": "5",
+            "name": "Transaction DB",
+            "description": "Stores payment transactions.",
+            "technology": "PostgreSQL",
+            "tags": "Element,Container,Database"
+          }
+        ]
+      }
+    ]
+  },
+  "views": {
+    "systemContextViews": [
+      {
+        "key": "SystemContext",
+        "title": "System Context Diagram",
+        "softwareSystemId": "2",
+        "elements": [
+          {"id": "1"},
+          {"id": "2"},
+          {"id": "6"}
+        ],
+        "relationships": [
+          {"id": "10"},
+          {"id": "11"}
+        ]
+      }
+    ],
+    "containerViews": [
+      {
+        "key": "Containers",
+        "title": "Container Diagram",
+        "softwareSystemId": "2",
+        "elements": [
+          {"id": "1"},
+          {"id": "3"},
+          {"id": "4"},
+          {"id": "5"},
+          {"id": "6"}
+        ],
+        "relationships": [
+          {"id": "10"},
+          {"id": "11"},
+          {"id": "12"},
+          {"id": "13"}
+        ]
+      }
+    ]
+  }
+}

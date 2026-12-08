@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Default logging configuration for all Linked.Archi converters.
+
+  Logs go to STDERR so that STDOUT stays a clean data channel: `validate` can print a
+  SHACL report and `convert` can stream RDF to stdout without log lines corrupting it
+  (e.g. `... validate -i out.ttl > report.ttl` or piping into `tee` in CI).
+
+  Third-party RDF4J logging is capped at WARN because its DEBUG output is extremely
+  verbose (it echoes entire shape graphs during SHACL validation).
+-->
+<configuration>
+  <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
+    <target>System.err</target>
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} %-5level %logger{0} - %msg%n</pattern>
+    </encoder>
+  </appender>
+
+  <!-- Converter output: informational progress and validation results. -->
+  <logger name="archi.linked.converter" level="INFO"/>
+
+  <!-- Keep third-party libraries quiet unless something is actually wrong. -->
+  <logger name="org.eclipse.rdf4j" level="WARN"/>
+  <logger name="org.apache" level="WARN"/>
+
+  <root level="WARN">
+    <appender-ref ref="STDERR"/>
+  </root>
+</configuration>

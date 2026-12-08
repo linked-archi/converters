@@ -1,0 +1,36 @@
+---
+# A Component and the API it provides, named alike. Legal Backstage — a name is unique per kind
+# within a namespace, so these are two entities — and a common pairing in a real catalog. An element
+# id built from namespace and name alone gives them one IRI carrying both kinds.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payments-service
+  namespace: default
+  title: Payments Service
+spec:
+  type: service
+  lifecycle: production
+  owner: team-payments
+  providesApis: [payments-service]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: payments-service
+  namespace: default
+  title: Payments Service API
+spec:
+  type: openapi
+  lifecycle: production
+  owner: team-payments
+  definition: |
+    openapi: "3.0.0"
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: team-payments
+  namespace: default
+spec:
+  type: team

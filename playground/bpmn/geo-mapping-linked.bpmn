@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A process that carries cross-model links in bpmn:extensionElements: to a capability in a
+  knowledge graph, an application in a LeanIX workspace, and an element in an ArchiMate model.
+
+  Each extension element's own qualified name is the predicate. XML resolves prefixes in element
+  names, so nothing here needs configuring: am:realizes means what xmlns:am below says it means.
+  Only the objects need help, because rdf:resource values are attribute text where XML will not
+  resolve a prefix.
+
+  Every link is a term from a published ontology — arch: for Linked.Archi core, am: for ArchiMate 3,
+  plus owl: and skos:. The converter does not require that, and a consumer can point at their own
+  ontology, but a published term is one a downstream consumer already understands. The x: namespace
+  appears only for facts no published ontology has a term for.
+
+  Converted by run-bpmn-extension-data.sh. Not in diagram-index.yaml on purpose: it belongs to no
+  model there, and the script gives it a model id of its own.
+-->
+<bpmn:definitions
+    xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+    xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+    xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+    xmlns:dce="http://purl.org/dc/elements/1.1/"
+    xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+    xmlns:arch="https://meta.linked.archi/core#"
+    xmlns:am="https://meta.linked.archi/archimate3/onto#"
+    xmlns:skos="http://www.w3.org/2004/02/skos/core#"
+    xmlns:owl="http://www.w3.org/2002/07/owl#"
+    xmlns:kg="https://example.org/graph/"
+    xmlns:archi="https://example.org/archimate/"
+    xmlns:lx="https://leanix.example.com/factsheet/"
+    xmlns:x="https://example.org/vocab#"
+    id="Definitions_geo" targetNamespace="http://bpmn.io/schema/bpmn">
+
+  <bpmn:process id="Process_GeoMapping" name="Geo Mapping" isExecutable="false">
+
+    <bpmn:extensionElements>
+      <dce:title>Geo Mapping</dce:title>
+      <dce:creator>Reference Data Team</dce:creator>
+      <!-- The process realises a capability. ArchiMate has the term for that. -->
+      <am:realizes rdf:resource="kg:CAP-MasterDataManagement"/>
+    </bpmn:extensionElements>
+
+    <bpmn:startEvent id="StartEvent_Geo" name="Feed received"/>
+
+    <bpmn:serviceTask id="Activity_MapGeo" name="Map source geo to target geo">
+      <bpmn:extensionElements>
+        <!-- am:serves runs from the application, so this reads from the application. -->
+        <am:serves rdf:resource="lx:APP-refdata-importer" direction="Backward"/>
+        <!-- The same thing as an ArchiMate element: identity is just a predicate. -->
+        <owl:sameAs rdf:resource="archi:id-abc123-GeoMapping"/>
+        <!-- Text naming a declared CURIE is a reference too, so rdf:resource is optional here. -->
+        <arch:refines>archi:BusinessProcess-GeoMapping</arch:refines>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+
+    <bpmn:userTask id="UserTask_Review" name="Review unmatched rows">
+      <bpmn:extensionElements>
+        <!-- Where the master data lives. -->
+        <arch:masterDataSource rdf:resource="lx:APP-refdata-importer"/>
+        <!-- Both directions, because the relation runs both ways. -->
+        <skos:related rdf:resource="kg:CAP-DataQuality" direction="Both"/>
+        <!-- No published ontology has a term for these, which is what the literal form is for. -->
+        <x:costCentre>CC-4711</x:costCentre>
+        <x:criticality level="high">tier-1</x:criticality>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+
+    <bpmn:endEvent id="EndEvent_Geo" name="Mapping published"/>
+
+    <bpmn:sequenceFlow id="Flow_Geo1" sourceRef="StartEvent_Geo" targetRef="Activity_MapGeo"/>
+    <bpmn:sequenceFlow id="Flow_Geo2" sourceRef="Activity_MapGeo" targetRef="UserTask_Review"/>
+    <bpmn:sequenceFlow id="Flow_Geo3" sourceRef="UserTask_Review" targetRef="EndEvent_Geo"/>
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Geo">
+    <bpmndi:BPMNPlane id="BPMNPlane_Geo" bpmnElement="Process_GeoMapping">
+      <bpmndi:BPMNShape id="Shape_StartGeo" bpmnElement="StartEvent_Geo">
+        <dc:Bounds x="100" y="120" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_MapGeo" bpmnElement="Activity_MapGeo">
+        <dc:Bounds x="200" y="100" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Review" bpmnElement="UserTask_Review">
+        <dc:Bounds x="380" y="100" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndGeo" bpmnElement="EndEvent_Geo">
+        <dc:Bounds x="560" y="120" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Geo1" bpmnElement="Flow_Geo1">
+        <di:waypoint x="136" y="138"/>
+        <di:waypoint x="200" y="138"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Geo2" bpmnElement="Flow_Geo2">
+        <di:waypoint x="320" y="140"/>
+        <di:waypoint x="380" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Geo3" bpmnElement="Flow_Geo3">
+        <di:waypoint x="500" y="140"/>
+        <di:waypoint x="560" y="138"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+
+</bpmn:definitions>

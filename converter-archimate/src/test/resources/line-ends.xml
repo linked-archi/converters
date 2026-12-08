@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Where a connection meets its nodes: one case of each, for the converter (ArchiMateLineEndsTest) and, as the same
+  file with the converter's output beside it, for la-gram's import (its archimate-line-ends fixture). The group and
+  the five elements beside it are laid out as in a real diagram whose ends were measured.
+-->
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       identifier="id-line-ends">
+  <name xml:lang="en">Line ends</name>
+  <elements>
+    <element identifier="e-group" xsi:type="Grouping"><name xml:lang="en">Group</name></element>
+    <element identifier="e-inside" xsi:type="ApplicationComponent"><name xml:lang="en">Inside</name></element>
+    <element identifier="e-left" xsi:type="ApplicationComponent"><name xml:lang="en">Left</name></element>
+    <element identifier="e-below" xsi:type="ApplicationComponent"><name xml:lang="en">Below</name></element>
+    <element identifier="e-above" xsi:type="ApplicationComponent"><name xml:lang="en">Above</name></element>
+    <element identifier="e-top" xsi:type="ApplicationComponent"><name xml:lang="en">Top</name></element>
+    <element identifier="e-west" xsi:type="ApplicationComponent"><name xml:lang="en">West</name></element>
+    <element identifier="e-south" xsi:type="ApplicationComponent"><name xml:lang="en">South</name></element>
+    <element identifier="e-data" xsi:type="DataObject"><name xml:lang="en">Data</name></element>
+  </elements>
+  <relationships>
+    <relationship identifier="r-bend" xsi:type="Association" source="e-group" target="e-left"/>
+    <relationship identifier="r-corner" xsi:type="Association" source="e-group" target="e-below"/>
+    <relationship identifier="r-vertical" xsi:type="Association" source="e-group" target="e-above"/>
+    <relationship identifier="r-horizontal" xsi:type="Association" source="e-top" target="e-west"/>
+    <relationship identifier="r-two-bends" xsi:type="Association" source="e-above" target="e-south"/>
+    <relationship identifier="r-nested" xsi:type="Association" source="e-group" target="e-inside"/>
+    <relationship identifier="r-on-line" xsi:type="Association" source="e-data" target="r-horizontal"/>
+  </relationships>
+  <views>
+    <diagrams>
+      <view identifier="v-ends" xsi:type="Diagram">
+        <name xml:lang="en">Ends</name>
+        <node identifier="n-group" elementRef="e-group" xsi:type="Element" x="816" y="324" w="340" h="197">
+          <node identifier="n-inside" elementRef="e-inside" xsi:type="Element" x="850" y="400" w="120" h="55"/>
+        </node>
+        <node identifier="n-left" elementRef="e-left" xsi:type="Element" x="384" y="420" w="120" h="55"/>
+        <node identifier="n-below" elementRef="e-below" xsi:type="Element" x="384" y="520" w="120" h="55"/>
+        <node identifier="n-above" elementRef="e-above" xsi:type="Element" x="876" y="186" w="120" h="55"/>
+        <node identifier="n-top" elementRef="e-top" xsi:type="Element" x="876" y="84" w="120" h="55"/>
+        <node identifier="n-west" elementRef="e-west" xsi:type="Element" x="384" y="72" w="120" h="55"/>
+        <node identifier="n-south" elementRef="e-south" xsi:type="Element" x="384" y="192" w="120" h="55"/>
+        <node identifier="n-data" elementRef="e-data" xsi:type="Element" x="600" y="600" w="120" h="55"/>
+        <node identifier="n-note" xsi:type="Label" x="100" y="300" w="150" h="60">
+          <label xml:lang="en">A note</label>
+        </node>
+        <!-- A bend beside the group and above Left: out of the group across, into Left from below. -->
+        <connection identifier="c-bend" relationshipRef="r-bend" xsi:type="Relationship" source="n-group" target="n-left">
+          <bendpoint x="468" y="494"/>
+        </connection>
+        <!-- A bend below the group and diagonally off Below: into Below at its corner. -->
+        <connection identifier="c-corner" relationshipRef="r-corner" xsi:type="Relationship" source="n-group" target="n-below">
+          <bendpoint x="960" y="578"/>
+        </connection>
+        <!-- No bends, one above the other: straight up through the middle of what they share. -->
+        <connection identifier="c-vertical" relationshipRef="r-vertical" xsi:type="Relationship" source="n-group" target="n-above"/>
+        <!-- No bends, side by side: straight across. -->
+        <connection identifier="c-horizontal" relationshipRef="r-horizontal" xsi:type="Relationship" source="n-top" target="n-west"/>
+        <!-- Each end from the bend next to it. -->
+        <connection identifier="c-two-bends" relationshipRef="r-two-bends" xsi:type="Relationship" source="n-above" target="n-south">
+          <bendpoint x="912" y="276"/>
+          <bendpoint x="480" y="276"/>
+        </connection>
+        <!-- The group holds Inside: no ends, no route. -->
+        <connection identifier="c-nested" relationshipRef="r-nested" xsi:type="Relationship" source="n-group" target="n-inside"/>
+        <!-- No bends, sharing nothing on either axis: corner to corner. -->
+        <connection identifier="c-note" xsi:type="Line" source="n-note" target="n-left"/>
+        <!-- An end on a connection: none there, the route stops at its bend. -->
+        <connection identifier="c-on-line" relationshipRef="r-on-line" xsi:type="Relationship" source="n-data" target="c-horizontal">
+          <bendpoint x="690" y="560"/>
+        </connection>
+      </view>
+    </diagrams>
+  </views>
+</model>

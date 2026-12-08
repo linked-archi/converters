@@ -1,0 +1,9 @@
+Linked.Archi Converters
+Copyright 2026 The Linked.Archi Authors
+
+The converter project is licensed under the Apache License, Version 2.0.
+The third-party directory identifies bundled dependencies and their terms.
+
+The BPMN converter also includes OMG BPMN 2.0.2 metamodel definitions.
+See third-party/OMG-BPMN.md and third-party/OMG-BPMN-NOTICE.txt for their
+source, copyright and specification terms.

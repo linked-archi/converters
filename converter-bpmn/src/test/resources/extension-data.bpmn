@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A process carrying cross-model links in extensionElements: to a capability, an application and
+  an element in another model.
+
+  Each extension element's own qualified name is the predicate, so there is no carrier vocabulary
+  and nothing to configure. Every link here is a term from a published ontology — arch: for
+  Linked.Archi core, am: for ArchiMate 3, plus owl: and skos:. The converter does not require that,
+  and a consumer can point at their own ontology, but the fixtures model the standard vocabulary.
+
+  The x: namespace is only for facts no published ontology has a term for, which is what the
+  literal-valued form exists for.
+-->
+<bpmn:definitions
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+    xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+    xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+    xmlns:dce="http://purl.org/dc/elements/1.1/"
+    xmlns:dcterms="http://purl.org/dc/terms/"
+    xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+    xmlns:arch="https://meta.linked.archi/core#"
+    xmlns:am="https://meta.linked.archi/archimate3/onto#"
+    xmlns:skos="http://www.w3.org/2004/02/skos/core#"
+    xmlns:owl="http://www.w3.org/2002/07/owl#"
+    xmlns:kg="https://example.org/graph/"
+    xmlns:archi="https://example.org/archimate/"
+    xmlns:lx="https://leanix.example.com/factsheet/"
+    xmlns:x="https://example.org/vocab#"
+    xmlns:undelimited="https://example.org/no-delimiter"
+    id="Definitions_1"
+    targetNamespace="http://bpmn.io/schema/bpmn">
+
+  <bpmn:process id="Process_1" name="Geo Mapping" isExecutable="false">
+
+    <bpmn:extensionElements>
+      <!-- The file's own metadata. Already mapped into provenance, so not extension data. -->
+      <dce:title>Geo Mapping</dce:title>
+      <dce:creator>Reference Data Team</dce:creator>
+      <dcterms:version>2.1</dcterms:version>
+
+      <!-- The element name is the predicate; rdf:resource names the object. -->
+      <am:realizes rdf:resource="kg:CAP-MasterDataManagement"/>
+    </bpmn:extensionElements>
+
+    <bpmn:startEvent id="StartEvent_1" name="Start"/>
+
+    <bpmn:serviceTask id="Activity_MapGeo" name="Map source geo to target geo">
+      <bpmn:extensionElements>
+        <!-- Backward: the application serves the task, not the other way round. -->
+        <am:serves rdf:resource="lx:APP-refdata-importer" direction="Backward"/>
+        <!-- Identity is an ordinary predicate, needing no mechanism of its own. -->
+        <owl:sameAs rdf:resource="archi:id-abc123-GeoMapping"/>
+        <!-- Text that names a resource is a link too: kg: and archi: are declared above. -->
+        <arch:refines>archi:BusinessProcess-GeoMapping</arch:refines>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="ServiceTask_1" name="Enrich reference data">
+      <bpmn:extensionElements>
+        <!-- A standard core term for where the master data lives. -->
+        <arch:masterDataSource rdf:resource="lx:APP-refdata-importer"/>
+        <!-- Literal form: a leaf is one literal-valued predicate. No standard term for this. -->
+        <x:costCentre>CC-4711</x:costCentre>
+        <!-- Literal form: a group keeps its parts together. -->
+        <x:serviceLevel>
+          <x:tier>gold</x:tier>
+          <x:responseTime>PT4H</x:responseTime>
+        </x:serviceLevel>
+        <!-- An unprefixed attribute is read against its own element's namespace. -->
+        <x:criticality level="high">tier-1</x:criticality>
+        <!-- No value to record. -->
+        <x:unused/>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+
+    <bpmn:userTask id="UserTask_1" name="Review mapping">
+      <bpmn:extensionElements>
+        <!-- direction Both: the inverse triple is written as well. -->
+        <skos:related rdf:resource="kg:CAP-DataQuality" direction="Both"/>
+        <!-- A direction this converter does not know: read as Forward, and reported. -->
+        <skos:closeMatch rdf:resource="kg:CAP-Sideways" direction="Sideways"/>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+
+    <bpmn:manualTask id="ManualTask_1" name="Reconcile by hand">
+      <bpmn:extensionElements>
+        <!-- Prefix nowhere declared: reported, and kept as a literal so nothing is lost. -->
+        <skos:exactMatch rdf:resource="nowhere:CAP-Unknown"/>
+        <!-- No prefix at all: resolved against the global id base when one is set. -->
+        <arch:partOf rdf:resource="CAP-BareName"/>
+        <!-- A namespace that would run into the local name: reported, not emitted. -->
+        <undelimited:tag>ignored</undelimited:tag>
+      </bpmn:extensionElements>
+    </bpmn:manualTask>
+
+    <bpmn:task id="Task_Legacy" name="Authored against the superseded wrapper">
+      <bpmn:extensionElements>
+        <!-- The shape this feature replaced: predicate in a type attribute. Reported, not mapped. -->
+        <x:link type="am:realizes" target="kg:CAP-Legacy"/>
+      </bpmn:extensionElements>
+    </bpmn:task>
+
+    <bpmn:endEvent id="EndEvent_1" name="End"/>
+
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartEvent_1" targetRef="Activity_MapGeo"/>
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Activity_MapGeo" targetRef="ServiceTask_1"/>
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="ServiceTask_1" targetRef="UserTask_1"/>
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="UserTask_1" targetRef="ManualTask_1"/>
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="ManualTask_1" targetRef="Task_Legacy"/>
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Task_Legacy" targetRef="EndEvent_1"/>
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="Shape_Start" bpmnElement="StartEvent_1">
+        <dc:Bounds x="100" y="100" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Activity" bpmnElement="Activity_MapGeo">
+        <dc:Bounds x="200" y="80" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Service" bpmnElement="ServiceTask_1">
+        <dc:Bounds x="350" y="80" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_User" bpmnElement="UserTask_1">
+        <dc:Bounds x="500" y="80" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Manual" bpmnElement="ManualTask_1">
+        <dc:Bounds x="650" y="80" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Legacy" bpmnElement="Task_Legacy">
+        <dc:Bounds x="800" y="80" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End" bpmnElement="EndEvent_1">
+        <dc:Bounds x="950" y="100" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+
+</bpmn:definitions>

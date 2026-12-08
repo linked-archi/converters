@@ -1,0 +1,89 @@
+{
+  "name": "Sun Deals",
+  "description": "A workspace that models things outside C4 as custom elements.",
+  "model": {
+    "people": [
+      {
+        "id": "1",
+        "name": "Traveller",
+        "tags": "Element,Person"
+      }
+    ],
+    "softwareSystems": [
+      {
+        "id": "2",
+        "name": "Sun Deals",
+        "tags": "Element,Software System",
+        "containers": [
+          {
+            "id": "3",
+            "name": "Offer MFE",
+            "technology": "React",
+            "tags": "Element,Container",
+            "relationships": [
+              {
+                "id": "41",
+                "sourceId": "3",
+                "destinationId": "30",
+                "description": "Stores documents in",
+                "technology": "HTTPS",
+                "tags": "Relationship"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "customElements": [
+      {
+        "id": "30",
+        "name": "Amazon S3",
+        "description": "Object storage for rendered offer documents.",
+        "metadata": "Infrastructure",
+        "tags": "Element,Revenue Critical",
+        "properties": {
+          "structurizr.dsl.identifier": "objectStore",
+          "architect": "Lead Architect"
+        },
+        "relationships": [
+          {
+            "id": "40",
+            "sourceId": "30",
+            "destinationId": "31",
+            "description": "Writes access logs to",
+            "tags": "Relationship"
+          }
+        ]
+      },
+      {
+        "id": "31",
+        "name": "Regulatory Audit Trail",
+        "metadata": "Compliance",
+        "tags": "Element"
+      },
+      {
+        "id": "32",
+        "name": "Unclassified Thing",
+        "tags": "Element"
+      }
+    ]
+  },
+  "views": {
+    "containerViews": [
+      {
+        "key": "Containers",
+        "title": "Container Diagram",
+        "elements": [{ "id": "2" }, { "id": "3" }],
+        "relationships": []
+      }
+    ],
+    "customViews": [
+      {
+        "key": "Landscape",
+        "title": "Out-of-model Landscape",
+        "elements": [{ "id": "30" }, { "id": "31" }, { "id": "32" }],
+        "relationships": [{ "id": "40" }]
+      }
+    ]
+  }
+}

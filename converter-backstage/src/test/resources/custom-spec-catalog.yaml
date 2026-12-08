@@ -1,0 +1,87 @@
+---
+# A catalog carrying house fields in `spec`, which Backstage permits and advises against. Every
+# field below is read only because --type-mapping declares it; see BackstageCustomSpecFieldTest.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: order-service
+  title: Order Service
+spec:
+  type: service
+  lifecycle: production
+  owner: team-orders
+  # Stated from this end; the Resource below states the same dependency from the other.
+  dependsOn:
+    - resource:default/aws-account-012345678901
+  # Multi-valued, the case that motivated reading these at all.
+  deployedTo:
+    - aws-account-012345678901
+    - aws-account-109876543210
+  # Single value naming a catalog entity, with a class declared so it becomes a qualified edge.
+  maintainedBy: team-platform
+  # Absolute IRI: a target outside the catalog.
+  hostedAt: https://k8s.example.com/clusters/prod
+  # A CURIE against `namespaces:`, also outside the catalog.
+  externalRef: example:prod-cluster
+  # Declared with default kind Resource, but the value states Group — the value must win.
+  escalatesTo: group:default/team-platform
+  # Declared, but no predicate is configured for it, so nothing can be written.
+  runsOn: aws-account-012345678901
+  # Declared, but a nested mapping cannot be read as a reference.
+  nested:
+    region: eu-central-1
+  # Not declared at all: reported, not read.
+  costCentre: CC-4711
+  # The reverse of dependsOn: normalised so the listed entity becomes the source.
+  dependencyOf:
+    - component:default/legacy-host
+  # A Location's field, which a Component does not have: here it is a house field, reported as such.
+  presence: required
+  # Declared under spec-literals: — one per YAML scalar type, to pin the datatype mapping.
+  tier: gold
+  replicas: 3
+  availability: 99.95
+  criticalRegion: no          # YAML 1.1 reads this as a boolean, not the string "no"
+  quotedVersion: "1.0"        # quoting is how an author keeps a string a string
+  reviewedOn: 2024-01-15
+  accountIds:
+    - "012345678901"
+    - "109876543210"
+  # Declared as both a relation and a literal: ambiguous, so nothing is emitted.
+  bothWays: somewhere
+  # Declared as a literal but empty: reported.
+  emptyLiteral:
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: aws-account-012345678901
+spec:
+  type: aws-account
+  owner: team-platform
+  # The same dependency order-service states with spec.dependsOn, written from this end. Both must
+  # compose one relationship rather than two edges pointing opposite ways.
+  dependencyOf:
+    - component:default/order-service
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: aws-account-109876543210
+spec:
+  type: aws-account
+  owner: team-platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: team-platform
+spec:
+  type: team
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: team-orders
+spec:
+  type: team

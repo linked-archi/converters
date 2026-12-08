@@ -1,0 +1,16 @@
+# Prefixes for the namespaces the extension data links with.
+#
+# The BPMN file's own xmlns declarations are used to *resolve* extension predicates and targets,
+# but they are not carried into the output — the converter registers only the namespaces it knows
+# about. Declaring them here gives the emitted TriG short names instead of full IRIs, which is
+# cosmetic but makes the output readable.
+#
+# Nothing else in this file is needed: extension predicates come from the element names in the
+# source, so there are no element or relationship type overrides to write.
+namespaces:
+  am: https://meta.linked.archi/archimate3/onto#
+  owl: http://www.w3.org/2002/07/owl#
+  kg: https://example.org/graph/
+  archi: https://example.org/archimate/
+  lx: https://leanix.example.com/factsheet/
+  vocab: https://example.org/vocab#

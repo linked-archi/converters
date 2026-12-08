@@ -1,0 +1,23 @@
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: order-service
+  title: Order Service
+  description: Takes orders.
+  annotations:
+    # A published bs: term exists for this one.
+    backstage.io/source-location: "url:https://git.example.org/group/order-service/tree/main/"
+    # A vendor prefix the published ontology has no term for. The prefix is the half of the key
+    # that says whose slug it is, so it needs declaring rather than dropping.
+    gitlab.com/project-slug: "group/order-service"
+    # An organisation's own forge, which will never be in anyone's published ontology.
+    forge.example.org/project-slug: "platform/order-service"
+    # No prefix at all: --ns-vocab alone can reach this.
+    costCentre: "CC-4711"
+    # A tail that cannot be a local name in an IRI.
+    ci.example.org/pipeline.name: "order-service-main"
+spec:
+  type: service
+  lifecycle: production
+  owner: team-payments

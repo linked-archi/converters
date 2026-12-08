@@ -1,0 +1,35 @@
+# spec.type and spec.lifecycle values of the organisation's own beside documented ones: every one of
+# these vocabularies is open, and the ontology names only the documented examples.
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: team-platform
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: orders-db
+spec:
+  type: database
+  owner: team-platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shared-account
+spec:
+  type: aws-account
+  owner: team-platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: order-service
+spec:
+  type: service
+  lifecycle: beta
+  owner: team-platform

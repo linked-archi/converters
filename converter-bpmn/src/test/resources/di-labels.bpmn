@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A diagram whose shapes and edges carry BPMNLabel children.
+
+  Labels are the ordinary case in tool-authored BPMN — Camunda, Signavio and the rest write one
+  wherever a label has been moved off its default position — and no other fixture had any, which is
+  why every label node was emitted as a view-less ArchNode without a single test noticing.
+
+  Both carriers are present deliberately: BPMNShape-label and BPMNEdge-label are separate composite
+  properties in BPMNDI.cmof, so a fix that walked only one would still leave the other broken.
+-->
+<bpmn:definitions
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+    xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+    xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+    id="Definitions_Labels"
+    targetNamespace="http://example.org/bpmn">
+
+  <bpmn:process id="Process_1" name="Labelled Process" isExecutable="false">
+    <bpmn:startEvent id="StartEvent_1" name="Order received">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="UserTask_1" name="Approve order">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_1" name="approved" sourceRef="StartEvent_1" targetRef="UserTask_1"/>
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_1">
+      <!-- A start event's label sits below the circle, so tools emit its bounds separately. -->
+      <bpmndi:BPMNShape id="Shape_Start" bpmnElement="StartEvent_1">
+        <dc:Bounds x="100" y="100" width="36" height="36"/>
+        <bpmndi:BPMNLabel id="Label_Start">
+          <dc:Bounds x="82" y="140" width="72" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task" bpmnElement="UserTask_1">
+        <dc:Bounds x="200" y="80" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <!-- A named sequence flow carries its label on the edge. -->
+      <bpmndi:BPMNEdge id="Edge_Flow1" bpmnElement="Flow_1" sourceElement="Shape_Start" targetElement="Shape_Task">
+        <di:waypoint x="136" y="118"/>
+        <di:waypoint x="200" y="118"/>
+        <bpmndi:BPMNLabel id="Label_Flow1">
+          <dc:Bounds x="150" y="96" width="48" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

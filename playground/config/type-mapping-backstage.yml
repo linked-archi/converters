@@ -1,0 +1,80 @@
+# Backstage Type Mapping (Reference / Documentation)
+#
+# This file documents the default behaviour of the Backstage converter.
+# You normally DON'T need it — built-in defaults handle this.
+#
+# How the Backstage converter resolves types WITHOUT a mapping file:
+#
+#   1. Entity kind from YAML → ontology class:
+#      Component → bs:Component, System → bs:System, API → bs:API,
+#      Resource → bs:Resource, Domain → bs:Domain, Group → bs:Group, User → bs:User
+#
+#   2. Relationships derived from spec fields (0.3.0):
+#      spec.owner            → bs:Ownership
+#      spec.system           → bs:SystemMembership
+#      spec.providesApis     → bs:APIProvision
+#      spec.consumesApis     → bs:APIConsumption
+#      spec.dependsOn        → bs:Dependency (additionally bs:ResourceUsage when the target is a Resource)
+#      spec.domain           → bs:DomainMembership
+#      spec.memberOf          → bs:GroupMembership
+#      spec.members           → bs:GroupMembership (normalised onto the canonical direction)
+#      spec.parent            → bs:GroupParentage
+#      spec.children          → bs:GroupParentage (normalised onto the canonical direction)
+#      spec.subcomponentOf     → bs:ComponentComposition
+#      spec.subdomainOf       → bs:DomainHierarchy
+#      backstage.io/techdocs-entity → bs:TechDocsDelegation
+#
+#   3. spec.type and spec.lifecycle mint named individuals of the ontology's per-kind
+#      vocabularies (bs:ComponentType, bs:LifecycleState, …) instead of plain string literals —
+#      see BackstageWellKnown in the converter source. An unrecognised token still mints an
+#      individual, typed as the vocabulary's class, rather than being dropped: every one of these
+#      vocabularies is open per the descriptor format.
+#
+# Namespace: https://meta.linked.archi/backstage/onto#
+# See: https://meta.linked.archi/backstage/onto and https://meta.linked.archi/backstage/shapes
+#
+# Usage (only needed for overrides):
+#   java -jar backstage2linkedarchi.jar convert catalog.yaml \
+#     --type-mapping config/type-mapping-backstage.yml \
+#     --base-iri https://example.org/la/ --format TRIG -o out.trig
+
+namespaces:
+  bs: https://meta.linked.archi/backstage/onto#
+
+# Element type overrides (key = lowercase kind name)
+# elements:
+#   component: https://meta.linked.archi/backstage/onto#Component
+#   system:    https://meta.linked.archi/backstage/onto#System
+#   api:       https://meta.linked.archi/backstage/onto#API
+#   resource:  https://meta.linked.archi/backstage/onto#Resource
+#   domain:    https://meta.linked.archi/backstage/onto#Domain
+#   group:     https://meta.linked.archi/backstage/onto#Group
+#   user:      https://meta.linked.archi/backstage/onto#User
+
+# Relationship type overrides
+# relationships:
+#   ownedBy:             https://meta.linked.archi/backstage/onto#Ownership
+#   partOfSystem:        https://meta.linked.archi/backstage/onto#SystemMembership
+#   providesAPI:         https://meta.linked.archi/backstage/onto#APIProvision
+#   consumesAPI:         https://meta.linked.archi/backstage/onto#APIConsumption
+#   dependsOn:           https://meta.linked.archi/backstage/onto#Dependency
+#   belongsToDomain:     https://meta.linked.archi/backstage/onto#DomainMembership
+#   memberOf:            https://meta.linked.archi/backstage/onto#GroupMembership
+#   childOf:             https://meta.linked.archi/backstage/onto#GroupParentage
+#   subcomponentOf:      https://meta.linked.archi/backstage/onto#ComponentComposition
+#   subdomainOf:         https://meta.linked.archi/backstage/onto#DomainHierarchy
+#   techdocsDelegatedTo: https://meta.linked.archi/backstage/onto#TechDocsDelegation
+
+# Predicates for --emit-direct-rel-triples
+predicates:
+  ownedBy:             https://meta.linked.archi/backstage/onto#ownedBy
+  partOfSystem:        https://meta.linked.archi/backstage/onto#partOfSystem
+  providesAPI:         https://meta.linked.archi/backstage/onto#providesAPI
+  consumesAPI:         https://meta.linked.archi/backstage/onto#consumesAPI
+  dependsOn:           https://meta.linked.archi/backstage/onto#dependsOn
+  belongsToDomain:     https://meta.linked.archi/backstage/onto#belongsToDomain
+  memberOf:            https://meta.linked.archi/backstage/onto#memberOf
+  childOf:             https://meta.linked.archi/backstage/onto#childOf
+  subcomponentOf:      https://meta.linked.archi/backstage/onto#subcomponentOf
+  subdomainOf:         https://meta.linked.archi/backstage/onto#subdomainOf
+  techdocsDelegatedTo: https://meta.linked.archi/backstage/onto#techdocsDelegatedTo

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A task that reads and writes a data object, which is how BPMN exercises the one thing a data
+  association leaves to containment: a dataOutputAssociation names only its target, a
+  dataInputAssociation only its source, and the other end is the enclosing activity.
+
+  DataOutputAssociation_2 carries an explicit sourceRef pointing at one of the task's DataOutputs,
+  which is the case the converter must not overwrite — the spec permits it, and a DataOutput is more
+  precise than the activity.
+-->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="Definitions_1"
+                  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" name="Order capture" isExecutable="true">
+
+    <bpmn:dataObjectReference id="DataObjectReference_1" name="Order" dataObjectRef="DataObject_1" />
+    <bpmn:dataObject id="DataObject_1" name="Order" />
+
+    <bpmn:userTask id="UserTask_1" name="Capture order">
+      <bpmn:ioSpecification id="IoSpec_1">
+        <bpmn:dataOutput id="DataOutput_1" name="captured" />
+        <bpmn:outputSet id="OutputSet_1" />
+      </bpmn:ioSpecification>
+
+      <!-- Implicit source: UserTask_1 -->
+      <bpmn:dataOutputAssociation id="DataOutputAssociation_1">
+        <bpmn:targetRef>DataObjectReference_1</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+
+      <!-- Explicit source: DataOutput_1. Must be left alone. -->
+      <bpmn:dataOutputAssociation id="DataOutputAssociation_2">
+        <bpmn:sourceRef>DataOutput_1</bpmn:sourceRef>
+        <bpmn:targetRef>DataObjectReference_1</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+
+      <!-- Implicit target: UserTask_1 -->
+      <bpmn:dataInputAssociation id="DataInputAssociation_1">
+        <bpmn:sourceRef>DataObjectReference_1</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:userTask>
+
+  </bpmn:process>
+</bpmn:definitions>

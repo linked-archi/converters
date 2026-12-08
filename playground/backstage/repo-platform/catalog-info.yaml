@@ -1,0 +1,39 @@
+---
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: payments
+  title: Payments Domain
+  description: All payment processing capabilities.
+spec:
+  owner: team-platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: team-payments
+  title: Payments Team
+  description: Responsible for all payment services.
+spec:
+  type: team
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: team-platform
+  title: Platform Team
+  description: Maintains shared infrastructure and developer portal.
+spec:
+  type: team
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: developer-portal
+  title: Developer Portal
+  description: Internal Backstage instance for service catalog and docs.
+  tags: [typescript, react]
+spec:
+  type: website
+  lifecycle: production
+  owner: team-platform

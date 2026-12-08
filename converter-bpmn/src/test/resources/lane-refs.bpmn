@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A lane with one good reference and two bad ones, which is how BPMN exercises referential
+  integrity: the CMOF declares Lane::flowNodeRefs to be a FlowNode, and nothing in the XML schema
+  stops a file from naming something else, or something that is not there at all.
+
+  Task_1                 a real FlowNode — kept, silently.
+  DataObjectReference_1  resolves, but a data object cannot be in a lane — kept and reported.
+  Task_Absent            resolves to nothing — dropped and reported, because the reference would
+                         otherwise reach the output as an IRI in a namespace the model does not own.
+-->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="Definitions_1"
+                  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" name="Content review" isExecutable="true">
+
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_1" name="Content manager">
+        <bpmn:flowNodeRef>Task_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>DataObjectReference_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Absent</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:task id="Task_1" name="Review content" />
+
+    <bpmn:dataObjectReference id="DataObjectReference_1" name="Article" dataObjectRef="DataObject_1" />
+    <bpmn:dataObject id="DataObject_1" name="Article" />
+
+  </bpmn:process>
+</bpmn:definitions>

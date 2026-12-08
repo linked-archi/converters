@@ -1,0 +1,25 @@
+@startuml
+title Order Management
+
+package "Frontend" {
+  [WebUI]
+  [MobileApp]
+}
+
+package "Backend" {
+  [OrderService]
+  [PaymentService]
+  [NotificationService]
+}
+
+database "Database" {
+  [OrderDB]
+}
+
+[WebUI] --> [OrderService] : places order
+[MobileApp] --> [OrderService] : places order
+[OrderService] --> [PaymentService] : process payment
+[OrderService] --> [NotificationService] : send notification
+[OrderService] --> [OrderDB] : persist
+
+@enduml

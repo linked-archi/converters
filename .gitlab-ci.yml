@@ -1,0 +1,222 @@
+stages:
+  - build
+  - test
+  - publish
+  - release
+  - docker
+  - pages
+
+# ── Build JARs ────────────────────────────────────────────────────
+build:
+  stage: build
+  image: gradle:9-jdk25
+  script:
+    # On a tagged build the git tag is authoritative for the artifact version, so
+    # the tarball name, the JAR manifests and therefore every CLI's --version all
+    # report the released version even if gradle.properties has drifted.
+    # Default-branch builds use converterVersion from gradle.properties.
+    - |
+      set -eu
+      VERSION_ARG=""
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        VERSION_ARG="-PconverterVersion=${CI_COMMIT_TAG#v}"
+        echo "Tagged build: overriding version with ${CI_COMMIT_TAG#v}"
+      fi
+      gradle build --no-daemon -x test $VERSION_ARG
+      gradle distTar --no-daemon $VERSION_ARG
+  artifacts:
+    paths:
+      - "*/build/libs/*.jar"
+      - "build/distributions/*.tar"
+    expire_in: 1 hour
+
+# ── Run tests ─────────────────────────────────────────────────────
+test:
+  stage: test
+  image: gradle:9-jdk25
+  script:
+    - gradle test --no-daemon
+  artifacts:
+    when: always
+    reports:
+      junit: "**/build/test-results/test/*.xml"
+
+# ── Publish JARs + distribution to the GitLab Package Registry ────
+# Uses the generic package registry with the built-in CI_JOB_TOKEN
+# (no extra credentials). Runs on tags (versioned by the tag) and on
+# the default branch (versioned by the current project/SNAPSHOT version).
+publish:
+  stage: publish
+  image: curlimages/curl:latest
+  needs:
+    - job: build
+      artifacts: true
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  script:
+    - |
+      set -eu
+      TAR=$(ls build/distributions/*.tar | head -n1)
+      # Derive version from the tarball name: linked-archi-converters-<version>.tar
+      BASE_VERSION=$(basename "$TAR" .tar | sed 's/^linked-archi-converters-//')
+      # A tag `v1.2.0` publishes under `1.2.0`, matching the tarball name, the JAR
+      # manifests and the Docker image tag. Untagged default-branch builds publish
+      # under the SNAPSHOT version and overwrite each other.
+      PKG_VERSION="${CI_COMMIT_TAG:-}"
+      PKG_VERSION="${PKG_VERSION#v}"
+      PKG_VERSION="${PKG_VERSION:-$BASE_VERSION}"
+      REGISTRY="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/linked-archi-converters/${PKG_VERSION}"
+      echo "Publishing version ${PKG_VERSION} to ${REGISTRY}"
+      # Distribution tarball (contains all converter JARs + wrapper scripts)
+      curl --fail --silent --show-error --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+        --upload-file "$TAR" "${REGISTRY}/$(basename "$TAR")"
+      # Individual fat (shadow) JARs. The two pullers are named separately because neither is a
+      # converter, so neither matches the *2linkedarchi pattern: leanix-pull fetches a workspace
+      # into an export and backstage-pull fetches catalog descriptors from their repositories, and
+      # the matching converter reads what each one writes.
+      for jar in $(find . -path '*/build/libs/*2linkedarchi.jar' -o -path '*/build/libs/leanix-pull.jar' -o -path '*/build/libs/backstage-pull.jar'); do
+        echo "Uploading $(basename "$jar")"
+        curl --fail --silent --show-error --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+          --upload-file "$jar" "${REGISTRY}/$(basename "$jar")"
+      done
+      # Which commit these artefacts were built from, and the project that commit
+      # lives in. The package path carries the version; nothing in it carries a
+      # revision. A consumer that downloads these JARs and bakes them into its own
+      # image has to pass SOURCE_REVISION and SOURCE_URL at build time or the image
+      # can name no converter source commit at all (ADR 0008) — and neither value is
+      # derivable from a version, so publishing them here is the only way a consumer
+      # gets them without guessing. Bare one-value files: no parser needed, and
+      # $(cat …) strips the newline.
+      printf '%s\n' "$CI_COMMIT_SHA" > SOURCE_REVISION
+      printf '%s\n' "$CI_PROJECT_URL" > SOURCE_URL
+      for meta in SOURCE_REVISION SOURCE_URL; do
+        echo "Uploading $meta"
+        curl --fail --silent --show-error --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+          --upload-file "$meta" "${REGISTRY}/${meta}"
+      done
+
+# ── Create a GitLab Release on tags, linking the published packages ─
+release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  needs:
+    - job: publish
+    - job: build
+      artifacts: true
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - |
+      set -eu
+      # Must match PKG_VERSION in the publish job: tag `v1.2.0` → package `1.2.0`.
+      VERSION="${CI_COMMIT_TAG#v}"
+      REGISTRY="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/linked-archi-converters/${VERSION}"
+      TAR_NAME=$(basename "$(ls build/distributions/*.tar | head -n1)")
+      release-cli create \
+        --name "linked-archi-converters ${CI_COMMIT_TAG}" \
+        --tag-name "${CI_COMMIT_TAG}" \
+        --description "linked-archi-converters ${CI_COMMIT_TAG}. Requires a **Java 25** runtime. What changed: see [CHANGELOG.md](../blob/${CI_COMMIT_TAG}/CHANGELOG.md) at this tag, or the [release notes](https://linked-archi.gitlab.io/linked-archi-tools/converters/converters/changelog/) on the docs site. Container image: \`${CI_REGISTRY_IMAGE}:${CI_COMMIT_TAG}\`." \
+        --assets-link "{\"name\":\"${TAR_NAME}\",\"url\":\"${REGISTRY}/${TAR_NAME}\"}" \
+        --assets-link "{\"name\":\"archimate2linkedarchi.jar\",\"url\":\"${REGISTRY}/archimate2linkedarchi.jar\"}" \
+        --assets-link "{\"name\":\"bpmn2linkedarchi.jar\",\"url\":\"${REGISTRY}/bpmn2linkedarchi.jar\"}" \
+        --assets-link "{\"name\":\"plantuml2linkedarchi.jar\",\"url\":\"${REGISTRY}/plantuml2linkedarchi.jar\"}" \
+        --assets-link "{\"name\":\"structurizr2linkedarchi.jar\",\"url\":\"${REGISTRY}/structurizr2linkedarchi.jar\"}" \
+        --assets-link "{\"name\":\"backstage2linkedarchi.jar\",\"url\":\"${REGISTRY}/backstage2linkedarchi.jar\"}" \
+        --assets-link "{\"name\":\"leanix2linkedarchi.jar\",\"url\":\"${REGISTRY}/leanix2linkedarchi.jar\"}" \
+        --assets-link "{\"name\":\"leanix-pull.jar\",\"url\":\"${REGISTRY}/leanix-pull.jar\"}" \
+        --assets-link "{\"name\":\"backstage-pull.jar\",\"url\":\"${REGISTRY}/backstage-pull.jar\"}"
+
+# ── Build & push Docker image ─────────────────────────────────────
+docker:
+  stage: docker
+  image: docker:24
+  services:
+    - docker:24-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+    IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
+    IMAGE_LATEST: $CI_REGISTRY_IMAGE:latest
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    # The image is told what it is, so a converted graph can say which build produced it. The
+    # digest is deliberately absent: it does not exist until after the push below, which is why a
+    # consuming pipeline pinning `image: …@sha256:…` gives stricter provenance than this can.
+    # See docs/architecture/decisions/0008-provenance-prov-o-and-source-commit.md.
+    - |
+      docker build \
+        --build-arg "IMAGE_REF=$IMAGE_TAG" \
+        --build-arg "SOURCE_REVISION=$CI_COMMIT_SHA" \
+        --build-arg "IMAGE_VERSION=${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}" \
+        --build-arg "SOURCE_URL=$CI_PROJECT_URL" \
+        -t "$IMAGE_TAG" -t "$IMAGE_LATEST" .
+    - docker push $IMAGE_TAG
+    - docker push $IMAGE_LATEST
+    # On tagged builds, also publish version tags so consumers can pin an
+    # immutable image instead of chasing :latest. A tag `v1.2.0` is pushed as
+    # both `:v1.2.0` and `:1.2.0`, so the image tag matches the Package
+    # Registry version path either way it is written.
+    - |
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        docker tag "$IMAGE_TAG" "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG"
+        docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG"
+        SEMVER="${CI_COMMIT_TAG#v}"
+        if [ "$SEMVER" != "$CI_COMMIT_TAG" ]; then
+          docker tag "$IMAGE_TAG" "$CI_REGISTRY_IMAGE:$SEMVER"
+          docker push "$CI_REGISTRY_IMAGE:$SEMVER"
+        fi
+      fi
+  only:
+    - main
+    - tags
+
+# ── Build & deploy MkDocs ─────────────────────────────────────────
+pages:
+  stage: pages
+  image: python:3.12-slim
+  needs:
+    - job: build
+      artifacts: true
+  script:
+    - pip install -r docs/requirements.txt
+    - mkdocs build --site-dir public
+    # Publish the built artifacts as static downloads under /downloads/
+    - mkdir -p public/downloads
+    # One tar, under the stable name the docs link to. Deliberately NOT also under its version name:
+    #
+    #  - Nothing referenced the versioned copy. Every link in README.md and docs/downloads.md points at
+    #    `-latest`, which is the whole reason that name exists.
+    #  - The name was misleading here. Pages is documented as the unversioned route — "always the latest
+    #    main build" — and every pipeline overwrites it, so a file called `…-1.3.0.tar` on Pages is a
+    #    moving SNAPSHOT wearing a fixed version's name. The Package Registry is where an immutable
+    #    per-tag copy lives.
+    #  - It cost ~280 MB of a 1 GB Pages quota. The tar also contains all eight fat JARs, which are
+    #    copied again below, so those bytes were already being published twice; the second tar made it
+    #    three times. The `pages:deploy` step has to upload, store and extract all of it.
+    #
+    # The extracted directory still carries the version, so a reader can always tell what they got, and
+    # downloads/VERSION records it explicitly.
+    - cp build/distributions/*.tar public/downloads/linked-archi-converters-latest.tar
+    # The pullers do not match *2linkedarchi: they produce files to convert, not RDF.
+    - find . \( -path '*/build/libs/*2linkedarchi.jar' -o -path '*/build/libs/leanix-pull.jar' -o -path '*/build/libs/backstage-pull.jar' \) -exec cp {} public/downloads/ \;
+    # Record which build these static files came from — for anyone who lands on the
+    # downloads directory directly, and for a pipeline that fetches the JARs from
+    # here and bakes them into its own image. That image is told its identity at
+    # build time (ADR 0008), so the commit and the project have to be fetchable
+    # alongside the JARs. A version cannot stand in for a revision: default-branch
+    # builds all publish the same SNAPSHOT version, so VERSION is identical across
+    # builds that differ. Without these two files the only honest value left to pass
+    # is none, and every graph that image produces names no converter source commit.
+    - |
+      set -eu
+      TAR=$(ls build/distributions/*.tar | head -n1)
+      printf '%s\n' "$(basename "$TAR" .tar | sed 's/^linked-archi-converters-//')" > public/downloads/VERSION
+      printf '%s\n' "$CI_COMMIT_SHA" > public/downloads/SOURCE_REVISION
+      printf '%s\n' "$CI_PROJECT_URL" > public/downloads/SOURCE_URL
+    - ls -1 public/downloads
+  artifacts:
+    paths:
+      - public
+  only:
+    - main

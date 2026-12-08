@@ -1,0 +1,73 @@
+# ArchiMate → ArchiMate 3.2 Type Mapping (Reference / Documentation)
+#
+# This file documents the default behaviour of the ArchiMate converter.
+# You normally DON'T need it — the converter derives types from xsi:type directly.
+# Use this as a starting point if you want to override specific mappings.
+#
+# How the ArchiMate converter resolves types WITHOUT a mapping file:
+#
+#   1. The parser reads xsi:type from each Exchange XML element:
+#      <element identifier="id-1" xsi:type="BusinessActor"> → type "BusinessActor"
+#
+#   2. Elements: type is minted as {nsArchimate}{TypeName}:
+#      "BusinessActor" → am:BusinessActor
+#
+#   3. Relationships: the "Relationship" suffix is stripped:
+#      "ServingRelationship" → am:Serving
+#      "CompositionRelationship" → am:Composition
+#
+#   4. The namespace am: = https://meta.linked.archi/archimate3/onto#
+#
+# When you DO provide this file, explicit entries override the defaults.
+# Unmapped types fall back to the {nsArchimate}{TypeName} pattern.
+#
+# Usage:
+#   java -jar archimate2linkedarchi-all.jar convert \
+#     --input model.xml --output model.trig \
+#     --base https://example.org/la/ --model-id demo \
+#     --type-mapping config/type-mapping-archimate.yml
+#
+# See: https://meta.linked.archi/archimate3/metamodel/index.html
+
+namespaces:
+  am: https://meta.linked.archi/archimate3/onto#
+
+# Element type overrides (only needed when you want a DIFFERENT type than the default)
+# Default: xsi:type value → am:{TypeName} (e.g. BusinessActor → am:BusinessActor)
+# Uncomment to override:
+# elements:
+#   BusinessActor:        https://meta.linked.archi/archimate3/onto#BusinessActor
+#   ApplicationComponent: https://meta.linked.archi/archimate3/onto#ApplicationComponent
+#   TechnologyService:    https://meta.linked.archi/archimate3/onto#TechnologyService
+
+# Relationship type overrides
+# Default: xsi:type with "Relationship" suffix stripped → am:{Type}
+# e.g. ServingRelationship → am:Serving
+# Uncomment to override:
+# relationships:
+#   Serving:      https://meta.linked.archi/archimate3/onto#Serving
+#   Composition:  https://meta.linked.archi/archimate3/onto#Composition
+#   Triggering:   https://meta.linked.archi/archimate3/onto#Triggering
+
+# Predicates for --emit-direct-rel-triples
+predicates:
+  Serving:      https://meta.linked.archi/archimate3/onto#serves
+  Composition:  https://meta.linked.archi/archimate3/onto#composedOf
+  Aggregation:  https://meta.linked.archi/archimate3/onto#aggregates
+  Realization:  https://meta.linked.archi/archimate3/onto#realizes
+  Assignment:   https://meta.linked.archi/archimate3/onto#assignedTo
+  Triggering:   https://meta.linked.archi/archimate3/onto#triggers
+  Flow:         https://meta.linked.archi/archimate3/onto#flowsTo
+  Access:       https://meta.linked.archi/archimate3/onto#accesses
+  Association:  https://meta.linked.archi/archimate3/onto#associatedWith
+
+# Qualified predicates (for W3C qualified relation pattern)
+qualifiedPredicates:
+  Serving:      https://meta.linked.archi/archimate3/onto#qualifiedServing
+  Composition:  https://meta.linked.archi/archimate3/onto#qualifiedComposition
+  Aggregation:  https://meta.linked.archi/archimate3/onto#qualifiedAggregation
+  Realization:  https://meta.linked.archi/archimate3/onto#qualifiedRealization
+  Assignment:   https://meta.linked.archi/archimate3/onto#qualifiedAssignment
+  Triggering:   https://meta.linked.archi/archimate3/onto#qualifiedTriggering
+  Flow:         https://meta.linked.archi/archimate3/onto#qualifiedFlow
+  Access:       https://meta.linked.archi/archimate3/onto#qualifiedAccess

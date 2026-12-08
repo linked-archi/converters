@@ -1,0 +1,121 @@
+package archi.linked.converter.archimate.exchange
+
+data class LangString(
+    val value: String,
+    val lang: String? = null
+)
+
+data class ExchangePropertyValue(
+    val propertyDefinitionRef: String? = null,
+    val key: String? = null,
+    val value: String? = null
+)
+
+data class ExchangeElement(
+    val id: String,
+    val type: String?, // local name (no prefix) as given by xsi:type
+    val name: LangString? = null,
+    val documentation: LangString? = null,
+    val properties: List<ExchangePropertyValue> = emptyList()
+)
+
+data class ExchangeRelationship(
+    val id: String,
+    val type: String?, // local name (no prefix) as given by xsi:type
+    val source: String,
+    val target: String,
+    val name: LangString? = null,
+    val documentation: LangString? = null,
+    val properties: List<ExchangePropertyValue> = emptyList(),
+    /** Access relationship: accessType attribute (Read, Write, ReadWrite, Access) */
+    val accessType: String? = null,
+    /** Influence relationship: modifier attribute (++, +, 0, -, --) */
+    val modifier: String? = null
+)
+
+data class ExchangeView(
+    val id: String,
+    val type: String?,
+    val name: LangString? = null,
+    val documentation: LangString? = null,
+    val properties: List<ExchangePropertyValue> = emptyList(),
+    val nodes: List<ExchangeViewNode> = emptyList(),
+    val connections: List<ExchangeViewConnection> = emptyList(),
+    /**
+     * The `viewpoint` attribute exactly as written — `"Application Cooperation"`, `"Layered"`.
+     *
+     * Read but never previously read: the attribute is in every Exchange file Archi exports and the
+     * converter parsed it nowhere, so the one thing an ArchiMate view says about its own kind was
+     * dropped. It becomes `arch:viewConformsToViewpoint` — see ADR 0006 — and stays in its authored
+     * spelling here so the emitter can report the value it failed to resolve.
+     */
+    val viewpoint: String? = null,
+)
+
+/**
+ * A node's or a connection's `<style>`. Colours are CSS colour strings as core-vis 0.7 has them —
+ * `#rrggbb`, or `#rrggbbaa` when the file's alpha (a percentage) says the colour is not opaque.
+ */
+data class ExchangeStyle(
+    val fillColor: String? = null,
+    val lineColor: String? = null,
+    val fontName: String? = null,
+    val fontSize: Int? = null,
+    val fontColor: String? = null,
+    /** `<style lineWidth>`: the width of the node's outline or the connection's line. */
+    val lineWidth: Int? = null,
+    /** The font's `style` as core-vis's `fontStyle`: `bold`, `italic`, `underline`, in that order; null for plain. */
+    val fontStyle: String? = null,
+)
+
+data class ExchangeViewNode(
+    val id: String,
+    val elementRef: String?,
+    val x: Int? = null,
+    val y: Int? = null,
+    val w: Int? = null,
+    val h: Int? = null,
+    val style: ExchangeStyle? = null,
+    /** The node this one is nested in on the view — its `<node>` parent in the file — or null at the top. */
+    val parentId: String? = null,
+    /**
+     * The node's `xsi:type` local name: `Element` for an element's, `Container` for a visual group,
+     * `Label` for a note or a reference to another view — the two that draw no element.
+     */
+    val type: String? = null,
+    /** A group's name or a note's text: the node's `<label>`. An element's node has none. */
+    val label: LangString? = null,
+    /**
+     * The view this node opens: its `<viewRef ref>`, which a `Label` node carries when it is a reference to
+     * another view. The format allows several on any node, as drill-downs; the first is kept.
+     */
+    val viewRef: String? = null,
+)
+
+data class ExchangeViewConnection(
+    val id: String,
+    val relationshipRef: String?,
+    val sourceNodeRef: String? = null,
+    val targetNodeRef: String? = null,
+    val bendpoints: List<Pair<Int, Int>> = emptyList(),
+    val style: ExchangeStyle? = null
+)
+
+data class ExchangeFolder(
+    val id: String,           // minted slug, e.g. "strategy--to-capabilities"
+    val name: String,
+    val children: List<ExchangeFolder> = emptyList(),
+    val memberRefs: List<String> = emptyList()  // ordered element/relationship/view ids
+)
+
+data class ExchangeModel(
+    val modelId: String? = null,
+    val name: LangString? = null,
+    val elements: List<ExchangeElement> = emptyList(),
+    val relationships: List<ExchangeRelationship> = emptyList(),
+    val views: List<ExchangeView> = emptyList(),
+    /** Maps element/relationship/view id → slash-separated folder path, e.g. "Strategy/TO Capabilities" */
+    val folders: Map<String, String> = emptyMap(),
+    /** Root-level folder nodes forming the full organisation tree */
+    val folderTree: List<ExchangeFolder> = emptyList()
+)

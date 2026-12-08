@@ -1,0 +1,197 @@
+{
+  "name": "Sun Deals",
+  "description": "A workspace that carries custom properties and a deployment tree.",
+  "model": {
+    "people": [
+      {
+        "id": "1",
+        "name": "Traveller",
+        "tags": "Element,Person",
+        "properties": {
+          "structurizr.dsl.identifier": "traveller"
+        },
+        "relationships": [
+          {
+            "id": "40",
+            "sourceId": "1",
+            "destinationId": "2",
+            "description": "Books through",
+            "technology": "HTTPS"
+          }
+        ]
+      }
+    ],
+    "softwareSystems": [
+      {
+        "id": "2",
+        "name": "Sun Deals",
+        "description": "Package holiday sales.",
+        "tags": "Element,Software System,Revenue Critical",
+        "properties": {
+          "structurizr.dsl.identifier": "sundeals",
+          "sourceRepoUrl": "https://source.example.org/platform/offers",
+          "product": "Product Owner, Delivery Lead",
+          "ism": "Security Manager",
+          "iso": "Security Officer",
+          "architect": "Lead Architect",
+          "techLead": "Tech Lead",
+          "runwayUrl": "https://runway.example.org/catalog/default/domain/offers",
+          "leanIXUrl": "https://acme.leanix.net/Acme/factsheet/Application/00000000-0000-4000-8000-000000000000",
+          "@id": "APP-0001",
+          "@type": "acme:RevenueSystem",
+          "schema:award": "Platform of the year",
+          ":costCentre": "CC-4711",
+          "Business Owner": "Accountable Role",
+          "unmapped:thing": "dropped prefix"
+        },
+        "containers": [
+          {
+            "id": "3",
+            "name": "Offer MFE",
+            "description": "Customer-facing offer micro frontend.",
+            "technology": "React",
+            "tags": "Element,Container",
+            "properties": {
+              "structurizr.dsl.identifier": "oppMfe",
+              "architect": "Lead Architect"
+            },
+            "relationships": [
+              {
+                "id": "41",
+                "sourceId": "3",
+                "destinationId": "4",
+                "description": "Reads offers from",
+                "technology": "JDBC",
+                "tags": "Element,Relationship,Synchronous",
+                "properties": {
+                  "slo": "99.9",
+                  "@id": "FLOW-12"
+                }
+              }
+            ]
+          },
+          {
+            "id": "4",
+            "name": "Offer DB",
+            "technology": "PostgreSQL",
+            "tags": "Element,Container,Database",
+            "properties": {
+              "structurizr.dsl.identifier": "offerDb"
+            }
+          }
+        ]
+      }
+    ],
+    "deploymentNodes": [
+      {
+        "id": "20",
+        "name": "Acme Cloud",
+        "environment": "Production",
+        "tags": "Element,Deployment Node",
+        "properties": {
+          "structurizr.dsl.identifier": "acmeCloud",
+          "architect": "Lead Architect"
+        },
+        "children": [
+          {
+            "id": "21",
+            "name": "eu-west-1",
+            "environment": "Production",
+            "instances": "3",
+            "tags": "Element,Deployment Node",
+            "properties": {
+              "structurizr.dsl.identifier": "acmeCloud.euWest1"
+            },
+            "infrastructureNodes": [
+              {
+                "id": "22",
+                "name": "Edge Router",
+                "technology": "Envoy",
+                "environment": "Production",
+                "tags": "Element,Infrastructure Node",
+                "properties": {
+                  "structurizr.dsl.identifier": "acmeCloud.euWest1.edgeRouter"
+                }
+              }
+            ],
+            "containerInstances": [
+              {
+                "id": "23",
+                "containerId": "3",
+                "tags": "Container Instance",
+                "properties": {
+                  "structurizr.dsl.identifier": "acmeCloud.euWest1.oppMfeInstance",
+                  "replicaSet": "blue"
+                },
+                "relationships": [
+                  {
+                    "id": "42",
+                    "sourceId": "23",
+                    "destinationId": "24",
+                    "description": "Reads offers from",
+                    "technology": "JDBC"
+                  }
+                ]
+              },
+              {
+                "id": "24",
+                "containerId": "4",
+                "tags": "Container Instance"
+              }
+            ],
+            "softwareSystemInstances": [
+              {
+                "id": "25",
+                "softwareSystemId": "2",
+                "tags": "Software System Instance"
+              }
+            ]
+          },
+          {
+            "id": "26",
+            "name": "unbounded",
+            "environment": "Production",
+            "instances": "auto",
+            "tags": "Element,Deployment Node"
+          }
+        ]
+      }
+    ]
+  },
+  "views": {
+    "containerViews": [
+      {
+        "key": "Containers",
+        "title": "Container Diagram",
+        "softwareSystemId": "2",
+        "properties": {
+          "reviewedBy": "Architecture Board"
+        },
+        "elements": [
+          {"id": "1"},
+          {"id": "2"},
+          {"id": "3"},
+          {"id": "4"}
+        ],
+        "relationships": [
+          {"id": "40"},
+          {"id": "41"}
+        ]
+      }
+    ],
+    "deploymentViews": [
+      {
+        "key": "Deployment",
+        "title": "Production Deployment",
+        "softwareSystemId": "2",
+        "environment": "Production",
+        "elements": [
+          {"id": "20"},
+          {"id": "21"},
+          {"id": "22"}
+        ],
+        "relationships": []
+      }
+    ]
+  }
+}

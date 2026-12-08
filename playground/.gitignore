@@ -1,0 +1,7 @@
+# Generated output — run the scripts to regenerate
+out/
+tst/
+
+# Reference models downloaded from The Open Group
+/archimate/archisurance.xml
+/archimate/archimetal.xml

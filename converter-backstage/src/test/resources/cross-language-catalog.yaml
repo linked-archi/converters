@@ -1,0 +1,64 @@
+# A Template, which the ontology publishes a class for, beside a kind an organisation invented, which it
+# does not. The invented kind's relations have an end with no Backstage class.
+---
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: booking-service-template
+  title: Booking Service Template
+spec:
+  owner: group:team-bookings
+  type: service
+  lifecycle: production
+  steps:
+    - id: fetch
+      name: Fetch skeleton
+      action: fetch:template
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: team-bookings
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: bookings
+spec:
+  owner: group:team-bookings
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: booking-service
+spec:
+  type: service
+  lifecycle: production
+  owner: group:team-bookings
+  system: bookings
+  dependsOn:
+    - resource:bookings-db
+    - pipeline:nightly-export
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: bookings-db
+spec:
+  type: database
+  owner: group:team-bookings
+  system: bookings
+---
+# A house kind: Backstage accepts it, the ontology has no class for it.
+apiVersion: bookings.example.org/v1
+kind: Pipeline
+metadata:
+  name: nightly-export
+spec:
+  owner: group:team-bookings
+  system: bookings
+  dependsOn:
+    - resource:bookings-db

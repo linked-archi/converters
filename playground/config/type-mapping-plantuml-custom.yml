@@ -1,0 +1,36 @@
+# Example: Custom domain ontology mapping for PlantUML
+#
+# Maps PlantUML elements to a hypothetical organization-specific ontology.
+# This demonstrates how to create your own type-mapping YAML to align
+# PlantUML output with any domain vocabulary.
+#
+# Usage:
+#   java -jar plantuml2linkedarchi.jar convert diagram.puml \
+#     --type-mapping config/type-mapping-plantuml-custom.yml \
+#     --base-iri https://example.org/la/ -o out.ttl
+
+namespaces:
+  dom: https://architecture.example.com/domain#
+
+# Override element types with domain-specific classes
+elements:
+  class:       https://architecture.example.com/domain#DomainEntity
+  interface:   https://architecture.example.com/domain#ServiceContract
+  component:   https://architecture.example.com/domain#Microservice
+  database:    https://architecture.example.com/domain#DataStore
+  actor:       https://architecture.example.com/domain#Stakeholder
+  package:     https://architecture.example.com/domain#BoundedContext
+
+# Override relationship types
+relationships:
+  Association:    https://architecture.example.com/domain#References
+  Composition:    https://architecture.example.com/domain#Owns
+  Dependency:     https://architecture.example.com/domain#DependsOn
+  Realization:    https://architecture.example.com/domain#Implements
+
+# Direct predicates for --emit-direct-rel-triples
+predicates:
+  Association:    https://architecture.example.com/domain#references
+  Composition:    https://architecture.example.com/domain#owns
+  Dependency:     https://architecture.example.com/domain#dependsOn
+  Realization:    https://architecture.example.com/domain#implements

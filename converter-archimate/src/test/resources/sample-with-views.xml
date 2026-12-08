@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       identifier="id-model-views-test">
+  <name xml:lang="en">Views Test Model</name>
+
+  <elements>
+    <element identifier="id-elem-1" xsi:type="ApplicationComponent">
+      <name xml:lang="en">Web Portal</name>
+    </element>
+    <element identifier="id-elem-2" xsi:type="ApplicationComponent">
+      <name xml:lang="en">API Gateway</name>
+    </element>
+    <element identifier="id-elem-3" xsi:type="ApplicationService">
+      <name xml:lang="en">Auth Service</name>
+    </element>
+  </elements>
+
+  <relationships>
+    <relationship identifier="id-rel-1" xsi:type="ServingRelationship"
+                  source="id-elem-2" target="id-elem-1">
+      <name xml:lang="en">serves</name>
+    </relationship>
+    <relationship identifier="id-rel-2" xsi:type="CompositionRelationship"
+                  source="id-elem-2" target="id-elem-3"/>
+  </relationships>
+
+  <views>
+    <view identifier="id-view-1" xsi:type="Diagram">
+      <name xml:lang="en">Application Overview</name>
+      <node identifier="id-node-1" elementRef="id-elem-1" xsi:type="Element"
+            x="100" y="50" w="180" h="60"/>
+      <node identifier="id-node-2" elementRef="id-elem-2" xsi:type="Element"
+            x="100" y="200" w="180" h="60">
+        <style>
+          <fillColor r="200" g="220" b="255"/>
+          <lineColor r="0" g="0" b="0"/>
+          <font name="Arial" size="12"/>
+          <color r="0" g="0" b="0"/>
+        </style>
+      </node>
+      <node identifier="id-node-3" elementRef="id-elem-3" xsi:type="Element"
+            x="350" y="200" w="150" h="60"/>
+      <connection identifier="id-conn-1" relationshipRef="id-rel-1"
+                  source="id-node-2" target="id-node-1">
+        <bendpoint x="190" y="130"/>
+      </connection>
+      <connection identifier="id-conn-2" relationshipRef="id-rel-2"
+                  source="id-node-2" target="id-node-3"/>
+    </view>
+  </views>
+</model>

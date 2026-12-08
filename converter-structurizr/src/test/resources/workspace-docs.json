@@ -1,0 +1,140 @@
+{
+  "name": "Sun Deals",
+  "description": "A workspace that documents itself.",
+  "documentation": {
+    "sections": [
+      {
+        "content": "# Sun Deals\n\nThe landscape overview.",
+        "format": "Markdown",
+        "filename": "01-overview.md",
+        "order": "1"
+      },
+      {
+        "content": "= Constraints\n\nPCI-DSS applies to the whole platform.",
+        "format": "AsciiDoc",
+        "filename": "02-constraints.adoc",
+        "order": "2"
+      }
+    ],
+    "decisions": [
+      {
+        "id": "1",
+        "title": "Use a micro-frontend for the offer UI",
+        "date": "2026-03-04T00:00:00Z",
+        "status": "Superseded",
+        "format": "Markdown",
+        "content": "## Context\n\nThe offer UI is owned by two teams.",
+        "links": [
+          { "id": "3", "description": "Superseded by" }
+        ]
+      },
+      {
+        "id": "3",
+        "title": "Server-render the offer UI",
+        "date": "2026-07-19T00:00:00Z",
+        "status": "Accepted",
+        "format": "Markdown",
+        "content": "## Context\n\nHydration cost outweighed the ownership benefit.",
+        "links": [
+          { "id": "1", "description": "Supersedes" },
+          { "id": "9", "description": "Relates to" }
+        ]
+      },
+      {
+        "id": "9",
+        "title": "Adopt an edge cache",
+        "status": "Under Review",
+        "content": "Still being argued about."
+      }
+    ],
+    "images": [
+      { "name": "landscape.png", "type": "image/png", "content": "iVBORw0KGgoAAAANSUhEUg==" }
+    ]
+  },
+  "model": {
+    "people": [
+      {
+        "id": "1",
+        "name": "Traveller",
+        "tags": "Element,Person",
+        "url": "https://wiki.example.org/personas/traveller"
+      }
+    ],
+    "softwareSystems": [
+      {
+        "id": "2",
+        "name": "Sun Deals",
+        "tags": "Element,Software System",
+        "url": "https://wiki.example.org/systems/sun-deals",
+        "perspectives": [
+          {
+            "name": "Security",
+            "description": "Handles cardholder data end to end.",
+            "value": "High"
+          },
+          {
+            "name": "Availability",
+            "description": "Revenue stops when this is down."
+          }
+        ],
+        "documentation": {
+          "sections": [
+            {
+              "content": "## Sun Deals\n\nHow the platform hangs together.",
+              "format": "Markdown",
+              "order": "1"
+            }
+          ],
+          "decisions": [
+            {
+              "id": "20",
+              "title": "Split the monolith by booking stage",
+              "date": "2026-01-15T00:00:00Z",
+              "status": "Accepted",
+              "format": "Markdown",
+              "content": "## Context\n\nDeploys were coupled across stages."
+            }
+          ]
+        },
+        "containers": [
+          {
+            "id": "3",
+            "name": "Offer MFE",
+            "technology": "React",
+            "tags": "Element,Container",
+            "relationships": [
+              {
+                "id": "40",
+                "sourceId": "3",
+                "destinationId": "4",
+                "description": "Reads offers from",
+                "technology": "JDBC",
+                "tags": "Relationship",
+                "url": "https://wiki.example.org/integrations/offer-read",
+                "perspectives": [
+                  { "name": "Performance", "description": "p99 under 200ms", "value": "Critical" }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "4",
+            "name": "Offer DB",
+            "technology": "PostgreSQL",
+            "tags": "Element,Container,Database"
+          }
+        ]
+      }
+    ]
+  },
+  "views": {
+    "containerViews": [
+      {
+        "key": "Containers",
+        "title": "Container Diagram",
+        "elements": [{ "id": "3" }, { "id": "4" }],
+        "relationships": [{ "id": "40" }]
+      }
+    ]
+  }
+}

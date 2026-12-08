@@ -1,0 +1,68 @@
+# BPMN Lite Type Mapping
+#
+# Maps BPMN 2.0.2 element/relationship types to the simplified BPMN Lite ontology
+# at https://meta.linked.archi/bpmn-lite/onto# for EA-level architecture reasoning.
+#
+# The BPMN Lite ontology covers only ~28 constructs that carry semantic value at the
+# enterprise architecture level — processes, tasks, events, gateways, participants,
+# data objects, and message flows. Execution-level detail (diagram interchange,
+# loop characteristics, I/O specs, correlation) is omitted.
+#
+# Usage:
+#   java -jar bpmn2linkedarchi.jar convert process.bpmn \
+#     --type-mapping config/type-mapping-bpmn-lite.yml \
+#     --base-iri https://example.org/la/ -o out.trig
+#
+# See: https://meta.linked.archi/bpmn-lite/metamodel/index.html
+
+namespaces:
+  bpmnl: https://meta.linked.archi/bpmn-lite/onto#
+
+# Element types: map full BPMN types to BPMN Lite equivalents (camelCase keys)
+elements:
+  process:                https://meta.linked.archi/bpmn-lite/onto#Process
+  subProcess:             https://meta.linked.archi/bpmn-lite/onto#SubProcess
+  task:                   https://meta.linked.archi/bpmn-lite/onto#Task
+  userTask:               https://meta.linked.archi/bpmn-lite/onto#UserTask
+  serviceTask:            https://meta.linked.archi/bpmn-lite/onto#ServiceTask
+  sendTask:               https://meta.linked.archi/bpmn-lite/onto#SendTask
+  receiveTask:            https://meta.linked.archi/bpmn-lite/onto#ReceiveTask
+  manualTask:             https://meta.linked.archi/bpmn-lite/onto#ManualTask
+  scriptTask:             https://meta.linked.archi/bpmn-lite/onto#ScriptTask
+  businessRuleTask:       https://meta.linked.archi/bpmn-lite/onto#BusinessRuleTask
+  callActivity:           https://meta.linked.archi/bpmn-lite/onto#CallActivity
+  startEvent:             https://meta.linked.archi/bpmn-lite/onto#StartEvent
+  endEvent:               https://meta.linked.archi/bpmn-lite/onto#EndEvent
+  intermediateCatchEvent: https://meta.linked.archi/bpmn-lite/onto#IntermediateEvent
+  intermediateThrowEvent: https://meta.linked.archi/bpmn-lite/onto#IntermediateEvent
+  boundaryEvent:          https://meta.linked.archi/bpmn-lite/onto#BoundaryEvent
+  exclusiveGateway:       https://meta.linked.archi/bpmn-lite/onto#ExclusiveGateway
+  parallelGateway:        https://meta.linked.archi/bpmn-lite/onto#ParallelGateway
+  inclusiveGateway:       https://meta.linked.archi/bpmn-lite/onto#InclusiveGateway
+  eventBasedGateway:      https://meta.linked.archi/bpmn-lite/onto#EventBasedGateway
+  participant:            https://meta.linked.archi/bpmn-lite/onto#Participant
+  lane:                   https://meta.linked.archi/bpmn-lite/onto#Lane
+  dataObject:             https://meta.linked.archi/bpmn-lite/onto#DataObject
+  dataStore:              https://meta.linked.archi/bpmn-lite/onto#DataStore
+  message:                https://meta.linked.archi/bpmn-lite/onto#Message
+
+# Relationship types
+relationships:
+  sequenceFlow:           https://meta.linked.archi/bpmn-lite/onto#SequenceFlow
+  messageFlow:            https://meta.linked.archi/bpmn-lite/onto#MessageFlow
+  dataAssociation:        https://meta.linked.archi/bpmn-lite/onto#DataAssociation
+  association:            https://meta.linked.archi/bpmn-lite/onto#DataAssociation
+
+# Predicates for --emit-direct-rel-triples
+predicates:
+  sequenceFlow:           https://meta.linked.archi/bpmn-lite/onto#sequenceFlow
+  messageFlow:            https://meta.linked.archi/bpmn-lite/onto#messageFlow
+
+# Qualified predicates (always emitted when present)
+qualifiedPredicates:
+  sequenceFlow:           https://meta.linked.archi/bpmn-lite/onto#qualifiedSequenceFlow
+  messageFlow:            https://meta.linked.archi/bpmn-lite/onto#qualifiedMessageFlow
+
+# Override arch vocabulary terms (optional — use if you want bpmn-lite-specific naming)
+# vocab:
+#   arch:Element: https://example.org/house#ProcessElement

@@ -1,0 +1,38 @@
+# Build outputs
+build/
+out/
+.gradle/
+
+# IDE
+.idea/
+*.iml
+.kotlin/
+# The Eclipse JDT language server — the Java extension in VS Code-based editors — imports each
+# Gradle module and mirrors its source sets into bin/main and bin/test. JDT does not compile
+# Kotlin, so it treats every .kt as a resource and copies it verbatim: the result is a
+# byte-identical duplicate of src/, which is build output that happens to look like source.
+# Committing it would double every file in the repo. Gradle writes to build/ and never reads this.
+bin/
+# dist/bin is not that. Those are the versioned launcher scripts for the distribution.
+!dist/bin/
+
+# OS
+.DS_Store
+
+# Runtime
+*.log
+.cache/
+
+# mkdocs build output
+site/
+
+# Python bytecode from the mkdocs build hook (scripts/mkdocs_hooks.py)
+__pycache__/
+*.pyc
+
+# Local credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key

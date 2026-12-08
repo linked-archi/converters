@@ -1,0 +1,22 @@
+{
+  "id": 1,
+  "name": "Two Spellings",
+  "description": "One property written both ways, which used to give one predicate two values.",
+  "model": {
+    "softwareSystems": [
+      {
+        "id": "2",
+        "name": "Offers Platform",
+        "tags": "Element,Software System",
+        "properties": {
+          ":gitUrl": "https://git.example.org/group/offers",
+          "gitUrl": "https://git.example.org/group/offers-legacy",
+          "architect": "Lead Architect"
+        }
+      }
+    ]
+  },
+  "views": {
+    "configuration": {}
+  }
+}

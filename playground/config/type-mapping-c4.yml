@@ -1,0 +1,45 @@
+# C4 / Structurizr Type Mapping (Reference / Documentation)
+#
+# This file documents the default behaviour of the Structurizr converter.
+# You normally DON'T need it — built-in defaults handle this.
+# Use this as a starting point if you want to override specific mappings.
+#
+# How the Structurizr converter resolves types WITHOUT a mapping file:
+#
+#   1. The parser classifies each JSON element by its position in the hierarchy:
+#      - "people" array → C4ElementType.PERSON → c4:Person
+#      - "softwareSystems" array → C4ElementType.SOFTWARE_SYSTEM → c4:SoftwareSystem
+#      - "containers" nested in a system → C4ElementType.CONTAINER → c4:Container
+#      - "components" nested in a container → C4ElementType.COMPONENT → c4:Component
+#
+#   2. All relationships get c4:Using (C4 has one relationship type)
+#
+#   3. Containment is expressed via c4:hasContainer / c4:hasComponent predicates
+#
+# Namespace: https://meta.linked.archi/c4/onto#
+# See: https://meta.linked.archi/c4/metamodel/index.html
+#
+# Usage (only needed for overrides):
+#   java -jar structurizr2linkedarchi.jar convert workspace.json \
+#     --type-mapping config/type-mapping-c4.yml \
+#     --base-iri https://example.org/la/ --format TRIG -o out.trig
+
+namespaces:
+  c4: https://meta.linked.archi/c4/onto#
+
+# Element type overrides (key = lowercase C4ElementType enum name)
+# Uncomment to override:
+# elements:
+#   person:          https://meta.linked.archi/c4/onto#Person
+#   software_system: https://meta.linked.archi/c4/onto#SoftwareSystem
+#   container:       https://meta.linked.archi/c4/onto#Container
+#   component:       https://meta.linked.archi/c4/onto#Component
+
+# Relationship type overrides
+# Uncomment to override:
+# relationships:
+#   using: https://meta.linked.archi/c4/onto#Using
+
+# Predicates for --emit-direct-rel-triples
+predicates:
+  using: https://meta.linked.archi/c4/onto#uses

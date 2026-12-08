@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The trap described in the upstream request: bpmn:source and bpmn:target are xsd:QName in the
+  BPMN schema, so the undeclared 'tns' prefix here makes the Camunda parser used by `render`
+  fail, while `convert` accepts the file because its StAX parse never resolves the QName.
+-->
+<bpmn:definitions
+    xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+    xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+    id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+
+  <bpmn:process id="Process_1" name="Trap"/>
+
+  <bpmn:relationship id="Rel_1" type="http://www.w3.org/2004/02/skos/core#broader" direction="Forward">
+    <bpmn:source>tns:Process_1</bpmn:source>
+  </bpmn:relationship>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="Shape_1" bpmnElement="Process_1">
+        <dc:Bounds x="100" y="100" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+
+</bpmn:definitions>

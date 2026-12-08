@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Relationships whose ends resolve and relationships whose ends do not, and the serialisation forms
+  that name a class indirectly.
+
+  tns is bound to the targetNamespace, so tns:Process_1 is this file's Process_1. Flow_Dangling's
+  source was deleted from the file and the flow was not. Rel_Fanout has two targets, which BPMN allows
+  and a qualified relationship does not.
+-->
+<bpmn:definitions
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+    xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+    xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+    xmlns:tns="https://example.org/processes"
+    id="Definitions_1" targetNamespace="https://example.org/processes">
+
+  <bpmn:process id="Process_1" name="Ship order" isExecutable="false">
+    <bpmn:ioSpecification id="IoSpec_1">
+      <bpmn:inputSet id="InputSet_1"/>
+      <bpmn:outputSet id="OutputSet_1"/>
+    </bpmn:ioSpecification>
+    <bpmn:startEvent id="Start_1" name="Order paid">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Task_1" name="Pack">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:incoming>Flow_Dangling</bpmn:incoming>
+    </bpmn:task>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_1" targetRef="Task_1">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">paid</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Dangling" sourceRef="Task_Deleted" targetRef="Task_1">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">late</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+  </bpmn:process>
+
+  <bpmn:process id="Process_2" name="Invoice" isExecutable="false"/>
+
+  <bpmn:relationship id="Rel_Resolved" type="http://www.w3.org/2004/02/skos/core#related" direction="Forward">
+    <bpmn:source>tns:Process_1</bpmn:source>
+    <bpmn:target>Process_2</bpmn:target>
+  </bpmn:relationship>
+
+  <bpmn:relationship id="Rel_Fanout" type="http://www.w3.org/2004/02/skos/core#related" direction="Forward">
+    <bpmn:source>Process_1</bpmn:source>
+    <bpmn:target>Process_2</bpmn:target>
+    <bpmn:target>Task_1</bpmn:target>
+  </bpmn:relationship>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="Shape_Start" bpmnElement="Start_1">
+        <dc:Bounds x="100" y="100" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task" bpmnElement="Task_1">
+        <dc:Bounds x="200" y="80" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow1" bpmnElement="Flow_1">
+        <di:waypoint x="136" y="118"/>
+        <di:waypoint x="200" y="118"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Dangling" bpmnElement="Flow_Dangling">
+        <di:waypoint x="250" y="220"/>
+        <di:waypoint x="250" y="160"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

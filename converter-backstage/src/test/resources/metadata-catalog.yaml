@@ -1,0 +1,25 @@
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: order-service
+  title: Order Service
+  labels:
+    tier: gold                                      # bare key: minted under --ns-vocab
+    deployments.example.net/register-srv: "true"   # prefixed key: resolved via namespaces:
+    house.example.com/not a local name: x           # local part cannot be a local name: reported
+  # House metadata keys — the metadata object is open for extension like spec.
+  costCentre: CC-4711        # declared, with its own predicate
+  replicas: 3                # declared, no predicate: falls back to --ns-vocab, keeps its datatype
+  reviewedBy: Jane Doe       # not declared: reported
+spec:
+  type: service
+  lifecycle: production
+---
+# A kind an organisation added, which the published ontology has no class for.
+apiVersion: bookings.example.org/v1
+kind: Pipeline
+metadata:
+  name: nightly-export
+spec:
+  type: batch

@@ -1,0 +1,96 @@
+# Custom GitLab Instance — Build & Push Converter Image
+#
+# Use this CI config when hosting linked-archi-converters on a self-managed
+# GitLab instance and you only need the Docker image published to your
+# container registry.
+#
+# ════════════════════════════════════════════════════════════════════
+# PREREQUISITES:
+#
+#   1. GitLab Container Registry enabled on your instance
+#   2. A runner with Docker-in-Docker support (docker:24-dind service)
+#   3. Network access to pull base images:
+#      - gradle:9-jdk25       (build stage inside Dockerfile)
+#      - eclipse-temurin:25-jre-alpine  (runtime stage — RDF4J 6 needs Java 25)
+#      - docker:24            (CI job image)
+#   4. CI/CD variables (auto-provided by GitLab when registry is enabled):
+#      - CI_REGISTRY, CI_REGISTRY_USER, CI_REGISTRY_PASSWORD, CI_REGISTRY_IMAGE
+#
+# WHAT YOU GET:
+#
+#   An image at:
+#     <your-registry>/<group>/<project>:latest
+#     <your-registry>/<group>/<project>:<short-sha>
+#     <your-registry>/<group>/<project>:<tag>   (on tagged builds, e.g. v1.2.0 and 1.2.0)
+#
+#   Containing all converter CLIs:
+#     archimate2linkedarchi, bpmn2linkedarchi, plantuml2linkedarchi,
+#     structurizr2linkedarchi, backstage2linkedarchi
+#
+# USAGE:
+#
+#   Copy this file to .gitlab-ci.yml (or include it) in your repo.
+#   Push to main or tag a release — the image will be built and pushed.
+#
+# ════════════════════════════════════════════════════════════════════
+
+stages:
+  - build
+  - docker
+
+# ── Build JARs (optional — useful for caching / artifact inspection) ──
+build:
+  stage: build
+  image: gradle:9-jdk25
+  script:
+    - gradle build --no-daemon -x test
+  artifacts:
+    paths:
+      - "*/build/libs/*.jar"
+    expire_in: 1 hour
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+# ── Build & push Docker image ─────────────────────────────────────
+docker:
+  stage: docker
+  image: docker:24
+  services:
+    - docker:24-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+    IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
+    IMAGE_LATEST: $CI_REGISTRY_IMAGE:latest
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    # The image is told what it is, so graphs converted with it can say which build produced them.
+    # Without these the image still works, but its provenance names no image and no revision — see
+    # docs/architecture/decisions/0008-provenance-prov-o-and-source-commit.md. SOURCE_URL must be
+    # *your* project, so a commit link resolves in your GitLab rather than somewhere else.
+    - |
+      docker build \
+        --build-arg "IMAGE_REF=$IMAGE_TAG" \
+        --build-arg "SOURCE_REVISION=$CI_COMMIT_SHA" \
+        --build-arg "IMAGE_VERSION=${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}" \
+        --build-arg "SOURCE_URL=$CI_PROJECT_URL" \
+        -t "$IMAGE_TAG" -t "$IMAGE_LATEST" .
+    - docker push $IMAGE_TAG
+    - docker push $IMAGE_LATEST
+    - echo "Image pushed to $IMAGE_LATEST"
+    # On tagged builds, also publish version tags (v1.2.0 → :v1.2.0 and :1.2.0)
+    # so deployments can pin an immutable image instead of chasing :latest.
+    - |
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        docker tag "$IMAGE_TAG" "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG"
+        docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG"
+        SEMVER="${CI_COMMIT_TAG#v}"
+        if [ "$SEMVER" != "$CI_COMMIT_TAG" ]; then
+          docker tag "$IMAGE_TAG" "$CI_REGISTRY_IMAGE:$SEMVER"
+          docker push "$CI_REGISTRY_IMAGE:$SEMVER"
+        fi
+      fi
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG

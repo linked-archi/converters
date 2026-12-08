@@ -1,0 +1,54 @@
+# BPMN Full Type Mapping (Documentation / Reference)
+#
+# This file documents the default behaviour of the BPMN converter when NO
+# --type-mapping is provided. The CMOF-driven parser automatically derives
+# rdf:type from the XML element names and mints them in the bpmn: namespace.
+#
+# You normally DON'T need this file — it exists to show the mapping explicitly
+# and as a starting point for creating custom overrides.
+#
+# How the BPMN converter handles types WITHOUT a mapping file:
+#
+#   1. The parser reads BPMN XML and resolves each element's type via CMOF:
+#      <bpmn:userTask id="X"> → CMOF class "UserTask" → rdf:type bpmn:UserTask
+#
+#   2. Relationships are detected by CMOF superclass analysis:
+#      SequenceFlow, MessageFlow, Association, DataAssociation, ConversationLink
+#      → these get arch:QualifiedRelationship + arch:source/arch:target
+#
+#   3. All other elements get arch:Element dual-typing.
+#
+#   4. The bpmn: namespace is https://meta.linked.archi/bpmn/onto# (matching the
+#      published BPMN 2.0.2 ontology on meta.linked.archi).
+#
+# When you DO provide this file, explicit entries override the CMOF-derived type.
+# Entries not listed here fall back to the CMOF-derived bpmn:{ClassName}.
+#
+# Usage (only needed for overrides):
+#   java -jar bpmn2linkedarchi.jar convert process.bpmn \
+#     --type-mapping config/type-mapping-bpmn-full.yml \
+#     --base-iri https://example.org/la/ -o out.trig
+#
+# See: https://meta.linked.archi/bpmn/metamodel/index.html
+
+namespaces:
+  bpmn: https://meta.linked.archi/bpmn/onto#
+  bpmndi: https://meta.linked.archi/bpmn/di#
+  infra: https://meta.linked.archi/bpmn/infra#
+
+# Explicit element overrides (only needed when you want a DIFFERENT type than CMOF-derived)
+# Uncomment and modify to override:
+# elements:
+#   userTask:    https://meta.linked.archi/bpmn/onto#UserTask
+#   serviceTask: https://meta.linked.archi/bpmn/onto#ServiceTask
+#   process:     https://meta.linked.archi/bpmn/onto#Process
+
+# Relationship predicates for --emit-direct-rel-triples
+predicates:
+  sequenceFlow: https://meta.linked.archi/bpmn/onto#sequenceFlow
+  messageFlow:  https://meta.linked.archi/bpmn/onto#messageFlow
+
+# Qualified predicates (emitted whenever present, regardless of --emit-direct-rel-triples)
+qualifiedPredicates:
+  sequenceFlow: https://meta.linked.archi/bpmn/onto#qualifiedSequenceFlow
+  messageFlow:  https://meta.linked.archi/bpmn/onto#qualifiedMessageFlow

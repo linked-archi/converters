@@ -1,0 +1,110 @@
+# LeanIX pull configuration (reference / starting point)
+#
+# What to ask a LeanIX workspace for. This file documents the built-in defaults — you only need
+# one when your workspace has been reshaped, which most have.
+#
+# A LeanIX metamodel is configured PER WORKSPACE: fact sheet types can be added, renamed and
+# removed, their fields are defined per tenant, and a relation is a field whose name is derived
+# from the type pair (relApplicationToITComponent exists only in a workspace with both types).
+# Nothing below is a schema. The only authority is your workspace's own data model.
+#
+# Check before you pull:
+#   leanix-pull print-query --config config/leanix-pull.yml --type Application
+# then paste the output into GraphiQL (Administration > Developers > Tools). A field the
+# workspace does not have comes back as: Cannot query field "x" on type "Y".
+#
+# Usage:
+#   leanix-pull pull --subdomain acme --config config/leanix-pull.yml \
+#     -o models/leanix/factsheets.json --write-index
+
+# Fact sheets per request. LeanIX recommends no more than 1000 per page, and caps a single
+# allFactSheets query at 15,000 edges.
+pageSize: 500
+
+# Fields requested on EVERY type, so every one of these must exist on the BaseFactSheet
+# interface. `level` and `category` look universal and are not — they are type-specific in the
+# out-of-the-box metamodel, and one over-eager entry here fails the pull for every type.
+#
+# Note `type` is the FACT SHEET TYPE, which LeanIX always reports as the parent one: an
+# Application, never a BusinessApplication. The subtype rides on a field — see `subType:` below.
+baseFields: [id, name, displayName, type, description, status, createdAt, updatedAt]
+
+# Optional blocks, each all-or-nothing across every type.
+tags: true
+completion: true
+# Subscriptions carry subscriber email addresses. The converter emits them as
+# lx:subscriberEmail, so a graph published more widely than the workspace exposes contact
+# details more widely too. Switch this off here rather than filtering after conversion.
+subscriptions: true
+
+# One entry per fact sheet type. A type not listed here is not pulled; a type listed with
+# nothing else is pulled with the base fields alone, which is enough to try a custom type.
+#
+# `subType:` names the field a type's SUBTYPE rides on, conventionally `category`. Worth
+# understanding before you skip it: LeanIX does not model a subtype as a fact sheet type, so you
+# cannot ask for one under `types:`. A Business Application is an `Application` whose `category`
+# is `businessApplication` — which is also how the API's own subtype filter works, a `category`
+# facet beside the `FactSheetTypes` one. Without `subType:` on a type, every subtype of it is
+# flattened into the parent and nothing in the output records the difference.
+#
+# It is per type and not a base field for the same reason `category` is not in baseFields above:
+# a type that does not declare the field turns the request into an error that fails the whole
+# query for that type. `leanix-pull introspect` reads the real schema and writes `subType:`
+# wherever the field is actually there, which is the reliable way to fill these in.
+types:
+  - name: BusinessCapability
+    fields: [level]
+    relations:
+      - relToChild                            # → lx:Hierarchy, canonicalised parent → child
+      - relToParent
+      - relBusinessCapabilityToApplication
+
+  - name: Application
+    fields: [functionalSuitability, technicalSuitability]
+    lifecycle: true
+    # → lmm:BusinessApplication / lmm:Microservice / lmm:AIAgent / lmm:Extension, emitted alongside
+    # lmm:Application. Commented out because Application's subtypes are OPTIONAL upstream and off
+    # by default, so a workspace that has not added them may have no `category` on Application at
+    # all — and then this line fails the whole Application query. Check with print-query, or let
+    # introspect decide.
+    # subType: category
+    relations:
+      - relToChild                            # → lmm:FactSheetHierarchy, with skos:broader alongside
+      - relToParent
+      - relApplicationToBusinessCapability    # → lmm:Supports
+      - relApplicationToITComponent           # → lmm:Uses
+      - relApplicationToInterface             # → lmm:Provides
+      # Add more once print-query has shown they exist in YOUR workspace. A field name this
+      # workspace does not have is a GraphQL validation error that fails the whole Application
+      # query, so an unverified entry here is expensive. Candidates the converter already maps:
+      #   relApplicationToDataObject      → lmm:Crud
+      #   relOrganizationToApplication    → lmm:Uses     (list it on Organization)
+      #   relInitiativeToApplication      → lmm:Affects  (list it on Initiative)
+
+  - name: Interface
+    fields: [interfaceType, frequency]
+    relations:
+      - relInterfaceToProviderApplication
+      - relInterfaceToConsumerApplication
+      - relInterfaceToITComponent
+      - relInterfaceToDataObject
+
+  - name: ITComponent
+    # `software` / `hardware` / `service`. This one IS in the standard metamodel, which is why it
+    # is the one subtype the built-in defaults claim.
+    #
+    # The published ontology declares no class for these three, so on a plain run they reach one
+    # only via --ns-vocab or a --type-mapping entry keyed `ITComponent/software`. That is still
+    # better than the field it used to be: a class you own beats a string nobody can query.
+    subType: category
+    lifecycle: true
+    relations:
+      - relToChild
+      - relToParent
+      - relITComponentToApplication
+      - relITComponentToProvider
+
+# A custom type, for illustration. Uncomment and rename to match your workspace.
+#  - name: ProductFamily
+#    fields: [strategicImportance]
+#    relations: [relProductFamilyToApplication]

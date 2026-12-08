@@ -1,0 +1,7 @@
+org.eclipse.rdf4j.rio.turtle.TurtleWriterFactory
+org.eclipse.rdf4j.rio.trig.TriGWriterFactory
+org.eclipse.rdf4j.rio.rdfxml.RDFXMLWriterFactory
+org.eclipse.rdf4j.rio.ntriples.NTriplesWriterFactory
+org.eclipse.rdf4j.rio.jsonld.JSONLDWriterFactory
+org.eclipse.rdf4j.rio.ndjsonld.NDJSONLDWriterFactory
+org.eclipse.rdf4j.rio.nquads.NQuadsWriterFactory

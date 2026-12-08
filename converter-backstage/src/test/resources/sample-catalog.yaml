@@ -1,0 +1,96 @@
+---
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: payments
+  title: Payments Domain
+  description: All payment processing capabilities.
+spec:
+  owner: team-platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: payment-gateway
+  title: Payment Gateway
+  description: Handles card authorisation, capture, and settlement.
+spec:
+  owner: team-payments
+  domain: payments
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payment-api
+  title: Payment API
+  description: REST API for payment operations.
+  tags:
+    - kotlin
+    - spring-boot
+spec:
+  type: service
+  lifecycle: production
+  owner: team-payments
+  system: payment-gateway
+  providesApis:
+    - payments-rest-api
+  dependsOn:
+    - resource:default/payment-db
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: fraud-engine
+  title: Fraud Detection Engine
+  description: Real-time fraud scoring using ML models.
+  tags:
+    - python
+    - ml
+spec:
+  type: service
+  lifecycle: production
+  owner: team-payments
+  system: payment-gateway
+  consumesApis:
+    - payments-rest-api
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: payments-rest-api
+  title: Payments REST API
+  description: Payment operations API (authorize, capture, refund).
+spec:
+  type: openapi
+  lifecycle: production
+  owner: team-payments
+  system: payment-gateway
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: payment-db
+  title: Payment Database
+  description: PostgreSQL database for payment transactions.
+spec:
+  type: database
+  owner: team-payments
+  system: payment-gateway
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: team-payments
+  title: Payments Team
+  description: Responsible for all payment services.
+spec:
+  type: team
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: team-platform
+  title: Platform Team
+  description: Maintains shared infrastructure.
+spec:
+  type: team

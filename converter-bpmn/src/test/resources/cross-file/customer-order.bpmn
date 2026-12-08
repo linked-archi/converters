@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A collaboration between a customer and a shop whose process is in another file, order-fulfilment.bpmn.
+  The file imports that file's namespace and binds a prefix to it, so fulfil:Process_Fulfilment and
+  fulfil:Task_ReceiveOrder name elements of the other file (BPMN 2.0.2 §15.3.1-15.3.2).
+-->
+<bpmn:definitions
+    xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+    xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+    xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+    xmlns:fulfil="https://example.org/bpmn/order-fulfilment"
+    id="Definitions_Customer"
+    targetNamespace="https://example.org/bpmn/customer-order">
+
+  <bpmn:import namespace="https://example.org/bpmn/order-fulfilment" location="order-fulfilment.bpmn"
+               importType="http://www.omg.org/spec/BPMN/20100524/MODEL"/>
+
+  <bpmn:collaboration id="Collaboration_Order" name="Order">
+    <bpmn:participant id="Participant_Customer" name="Customer" processRef="Process_Customer"/>
+    <bpmn:participant id="Participant_Shop" name="Shop" processRef="fulfil:Process_Fulfilment"/>
+    <bpmn:messageFlow id="Flow_Order" name="Order" sourceRef="Task_PlaceOrder" targetRef="fulfil:Task_ReceiveOrder"/>
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_Customer" name="Buy" isExecutable="false">
+    <bpmn:task id="Task_PlaceOrder" name="Place order"/>
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_Order">
+    <bpmndi:BPMNPlane id="Plane_Order" bpmnElement="Collaboration_Order">
+      <bpmndi:BPMNShape id="Shape_Customer" bpmnElement="Participant_Customer" isHorizontal="true">
+        <dc:Bounds x="40" y="40" width="500" height="160"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_PlaceOrder" bpmnElement="Task_PlaceOrder">
+        <dc:Bounds x="120" y="80" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Shop" bpmnElement="Participant_Shop" isHorizontal="true">
+        <dc:Bounds x="40" y="260" width="500" height="160"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_ReceiveOrder" bpmnElement="fulfil:Task_ReceiveOrder">
+        <dc:Bounds x="120" y="300" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Order" bpmnElement="Flow_Order">
+        <di:waypoint x="170" y="160"/>
+        <di:waypoint x="170" y="300"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Files of one model may share a targetNamespace (BPMN 2.0.2 §15.3.1); bpmn.io gives every file the same
+  one. This file imports its own namespace, so io:Task_Here is this file's task and io:Task_Elsewhere, which
+  is not here, is the imported file's.
+-->
+<bpmn:definitions
+    xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:io="http://bpmn.io/schema/bpmn"
+    id="Definitions_Shared"
+    targetNamespace="http://bpmn.io/schema/bpmn">
+
+  <bpmn:import namespace="http://bpmn.io/schema/bpmn" location="other.bpmn"
+               importType="http://www.omg.org/spec/BPMN/20100524/MODEL"/>
+
+  <bpmn:collaboration id="Collaboration_Shared">
+    <bpmn:participant id="Participant_Here" processRef="Process_Here"/>
+    <bpmn:messageFlow id="Flow_Out" sourceRef="io:Task_Here" targetRef="io:Task_Elsewhere"/>
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_Here" isExecutable="false">
+    <bpmn:task id="Task_Here" name="Here"/>
+  </bpmn:process>
+</bpmn:definitions>

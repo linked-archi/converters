@@ -1,0 +1,95 @@
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: payments-rest-api
+  title: Payments REST API
+  description: Payment operations API.
+  annotations:
+    backstage.io/managed-by-location: "url:https://github.com/example/catalog/blob/main/api.yaml"
+    backstage.io/orphan: "true"
+    github.com/project-slug: "example/payments-rest-api"
+    backstage.io/techdocs-entity: "component:default/payment-api"
+    backstage.io/techdocs-entity-path: "/apis/payments"
+  links:
+    - url: https://admin.example.com
+      title: Admin Dashboard
+      icon: dashboard
+      type: admin-dashboard
+spec:
+  type: openapi
+  lifecycle: production
+  owner: team-payments
+  visibility: public
+  definition: |
+    openapi: "3.0.0"
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payment-widget
+  title: Payment Widget
+spec:
+  type: library
+  lifecycle: experimental
+  owner: team-payments
+  subcomponentOf: payment-api
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payment-api
+  title: Payment API
+spec:
+  type: service
+  lifecycle: production
+  owner: team-payments
+---
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: payments
+  title: Payments Domain
+spec:
+  owner: team-platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: audio
+  title: Audio Domain
+spec:
+  owner: team-platform
+  subdomainOf: payments
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: team-payments
+  title: Payments Team
+spec:
+  type: team
+  parent: team-platform
+  profile:
+    displayName: Payments Team
+    email: payments@example.com
+    picture: https://example.com/payments.png
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: team-platform
+  title: Platform Team
+spec:
+  type: business-unit
+  children: [team-payments]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: jdoe
+spec:
+  profile:
+    displayName: Jane Doe
+    email: jane-doe@example.com
+  memberOf: [team-payments]

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Two prefixed references that cannot reach another file:
+  - a sequence flow's sourceRef is an xsd:IDREF, which "can only reference an element within the same file"
+    (BPMN 2.0.2 §15.3.2), so a prefix there does not make it a cross-file reference;
+  - the other: prefix is bound to a namespace no <bpmn:import> declares.
+-->
+<bpmn:definitions
+    xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:fulfil="https://example.org/bpmn/order-fulfilment"
+    xmlns:other="https://example.org/bpmn/not-imported"
+    id="Definitions_Mistakes"
+    targetNamespace="https://example.org/bpmn/mistakes">
+
+  <bpmn:import namespace="https://example.org/bpmn/order-fulfilment" location="order-fulfilment.bpmn"
+               importType="http://www.omg.org/spec/BPMN/20100524/MODEL"/>
+
+  <bpmn:collaboration id="Collaboration_Mistakes">
+    <bpmn:participant id="Participant_A" processRef="Process_A"/>
+    <bpmn:messageFlow id="Flow_Unimported" sourceRef="Task_A" targetRef="other:Task_X"/>
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_A" isExecutable="false">
+    <bpmn:task id="Task_A" name="A"/>
+    <bpmn:sequenceFlow id="Flow_IdrefPrefixed" sourceRef="fulfil:Task_Ship" targetRef="Task_A"/>
+  </bpmn:process>
+</bpmn:definitions>

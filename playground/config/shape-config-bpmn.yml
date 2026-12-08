@@ -1,0 +1,126 @@
+# Shape configuration for BPMN SVG rendering.
+#
+# Each entry under `shapes` maps a BPMN element type name to style overrides.
+# Omitted types use the built-in default rendering.
+#
+# Supported keys per entry:
+#   fill        - SVG fill colour
+#   stroke      - SVG stroke colour
+#   strokeWidth - stroke width in px
+#   icon        - raw SVG snippet rendered in a 16×16 space at the top-left of the shape.
+#                 Coordinates should be in the 0–16 range.
+#                 Omit or set to ~ for no icon.
+#
+# Usage:
+#   java -jar bpmn2linkedarchi.jar render *.bpmn -o out/svg \
+#     --shape-config config/shape-config-bpmn.yml
+
+shapes:
+
+  # ── Events ────────────────────────────────────────────────────────────────
+  StartEvent:
+    fill: "#ffffff"
+    stroke: "#52b415"
+    strokeWidth: 2
+
+  EndEvent:
+    fill: "#ffffff"
+    stroke: "#cc0000"
+    strokeWidth: 4
+
+  IntermediateCatchEvent:
+    fill: "#ffffff"
+    stroke: "#555555"
+    strokeWidth: 1.5
+
+  IntermediateThrowEvent:
+    fill: "#ffffff"
+    stroke: "#555555"
+    strokeWidth: 1.5
+
+  # ── Gateways ──────────────────────────────────────────────────────────────
+  ExclusiveGateway:
+    fill: "#ffffcc"
+    stroke: "#333333"
+
+  ParallelGateway:
+    fill: "#ffffcc"
+    stroke: "#333333"
+
+  InclusiveGateway:
+    fill: "#ffffcc"
+    stroke: "#333333"
+
+  ComplexGateway:
+    fill: "#ffffcc"
+    stroke: "#333333"
+
+  EventBasedGateway:
+    fill: "#ffffcc"
+    stroke: "#333333"
+
+  # ── Tasks ─────────────────────────────────────────────────────────────────
+  Task:
+    fill: "#ddeeff"
+    stroke: "#333333"
+
+  UserTask:
+    fill: "#ddeeff"
+    stroke: "#333333"
+    icon: |
+      <circle cx="8" cy="5" r="3.5" fill="none" stroke="#555" stroke-width="1.2"/>
+      <path d="M1 15 Q8 9 15 15" fill="none" stroke="#555" stroke-width="1.2"/>
+
+  ServiceTask:
+    fill: "#ddeeff"
+    stroke: "#333333"
+    icon: |
+      <circle cx="8" cy="8" r="6" fill="none" stroke="#555" stroke-width="3.5"/>
+      <circle cx="8" cy="8" r="6" fill="none" stroke="#ddeeff" stroke-width="2" stroke-dasharray="3.5 2.5"/>
+      <circle cx="8" cy="8" r="2.5" fill="#ddeeff" stroke="#555" stroke-width="1.2"/>
+
+  ManualTask:
+    fill: "#ddeeff"
+    stroke: "#333333"
+    icon: |
+      <path d="M4 14 L4 6 L6 6 L6 4 L8 4 L8 6 L10 5 L10 7 L12 6 L12 9 L13 9 L13 12 L11 14 Z"
+            fill="none" stroke="#555" stroke-width="1.2"/>
+
+  ScriptTask:
+    fill: "#ddeeff"
+    stroke: "#333333"
+    icon: |
+      <rect x="3" y="2" width="10" height="12" rx="1" fill="none" stroke="#555" stroke-width="1.2"/>
+      <line x1="5" y1="5.5" x2="11" y2="5.5" stroke="#555" stroke-width="1"/>
+      <line x1="5" y1="8"   x2="11" y2="8"   stroke="#555" stroke-width="1"/>
+      <line x1="5" y1="10.5" x2="9" y2="10.5" stroke="#555" stroke-width="1"/>
+
+  SendTask:
+    fill: "#ddeeff"
+    stroke: "#333333"
+    icon: |
+      <rect x="2" y="4" width="12" height="8" fill="#555" stroke="#555" stroke-width="1"/>
+
+  ReceiveTask:
+    fill: "#ddeeff"
+    stroke: "#333333"
+    icon: |
+      <rect x="2" y="4" width="12" height="8" fill="none" stroke="#555" stroke-width="1.2"/>
+      <polyline points="2,4 8,10 14,4" fill="none" stroke="#555" stroke-width="1.2"/>
+
+  BusinessRuleTask:
+    fill: "#ddeeff"
+    stroke: "#333333"
+    icon: |
+      <rect x="2" y="3" width="12" height="10" fill="none" stroke="#555" stroke-width="1.2"/>
+      <line x1="2" y1="7" x2="14" y2="7" stroke="#555" stroke-width="1"/>
+      <line x1="7" y1="3" x2="7"  y2="13" stroke="#555" stroke-width="1"/>
+
+  CallActivity:
+    fill: "#ddeeff"
+    stroke: "#333333"
+    strokeWidth: 4
+
+  SubProcess:
+    fill: "#f0f0f0"
+    stroke: "#333333"

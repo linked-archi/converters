@@ -1,0 +1,70 @@
+# PlantUML → UML 2.5.1 Type Mapping (Reference / Documentation)
+#
+# This file documents the default behaviour of the PlantUML converter.
+# You normally DON'T need it — built-in defaults in UmlTypeDefaults.kt handle this.
+# Use this as a starting point if you want to override specific mappings.
+#
+# How the PlantUML converter resolves types WITHOUT a mapping file:
+#
+#   1. The parser extracts a "stereotype" from each PlantUML element:
+#      [WebUI] in a component diagram → stereotype "component"
+#      class Order → stereotype "class"
+#      interface Trackable → stereotype "interface"
+#      actor Customer → stereotype "actor"
+#
+#   2. UmlTypeDefaults.kt maps stereotypes to UML ontology IRIs:
+#      "class" → uml:Class, "interface" → uml:Interface, etc.
+#
+#   3. Relationship types are derived from PlantUML arrow syntax:
+#      --> → Association, *-- → Composition, ..|> → Realization, etc.
+#
+# When you DO provide this file, explicit entries override the built-in defaults.
+#
+# Usage:
+#   java -jar plantuml2linkedarchi.jar convert diagram.puml \
+#     --type-mapping config/type-mapping-plantuml.yml \
+#     --base-iri https://example.org/la/ -o out.ttl
+
+namespaces:
+  uml: https://meta.linked.archi/uml/onto#
+
+# Element types: PlantUML stereotype → ontology IRI
+elements:
+  class:       https://meta.linked.archi/uml/onto#Class
+  interface:   https://meta.linked.archi/uml/onto#Interface
+  abstract:    https://meta.linked.archi/uml/onto#Class
+  enum:        https://meta.linked.archi/uml/onto#Enumeration
+  annotation:  https://meta.linked.archi/uml/onto#Class
+  entity:      https://meta.linked.archi/uml/onto#Class
+  package:     https://meta.linked.archi/uml/onto#Package
+  component:   https://meta.linked.archi/uml/onto#Component
+  actor:       https://meta.linked.archi/uml/onto#Actor
+  usecase:     https://meta.linked.archi/uml/onto#UseCase
+  participant: https://meta.linked.archi/uml/onto#Lifeline
+  database:    https://meta.linked.archi/uml/onto#Node
+  boundary:    https://meta.linked.archi/uml/onto#Class
+  control:     https://meta.linked.archi/uml/onto#Class
+  collections: https://meta.linked.archi/uml/onto#Class
+  queue:       https://meta.linked.archi/uml/onto#Class
+  state:       https://meta.linked.archi/uml/onto#State
+
+# Relationship types: PlantUML arrow type (capitalized) → ontology IRI
+relationships:
+  Association:     https://meta.linked.archi/uml/onto#Association
+  Dependency:      https://meta.linked.archi/uml/onto#Dependency
+  Realization:     https://meta.linked.archi/uml/onto#Realization
+  Generalization:  https://meta.linked.archi/uml/onto#Generalization
+  Composition:     https://meta.linked.archi/uml/onto#Composition
+  Aggregation:     https://meta.linked.archi/uml/onto#Aggregation
+  Uses:            https://meta.linked.archi/uml/onto#Usage
+  Sequence_call:   https://meta.linked.archi/uml/onto#Message
+  Sequence_return: https://meta.linked.archi/uml/onto#Message
+  Sequence_async:  https://meta.linked.archi/uml/onto#Message
+  Include:         https://meta.linked.archi/uml/onto#Include
+  Extend:          https://meta.linked.archi/uml/onto#Extend
+
+# Predicates for --emit-direct-rel-triples (optional)
+# predicates:
+#   Association:    https://meta.linked.archi/uml/onto#associatedWith
+#   Generalization: https://meta.linked.archi/uml/onto#generalizes
+#   Composition:    https://meta.linked.archi/uml/onto#composedOf

@@ -1,0 +1,226 @@
+{
+  "leanixExport": "v1",
+  "exportedAt": "2026-08-15T09:12:00Z",
+  "workspace": {
+    "name": "acme",
+    "url": "https://acme.leanix.net/acme/"
+  },
+  "factSheetTypes": [
+    "BusinessCapability",
+    "Application",
+    "Interface",
+    "ITComponent",
+    "Platform"
+  ],
+  "factSheets": [
+    {
+      "id": "b1000000-0000-4000-8000-000000000001",
+      "type": "BusinessCapability",
+      "name": "Order Management",
+      "displayName": "Order Management",
+      "description": "Taking, tracking and fulfilling customer orders.",
+      "status": "ACTIVE",
+      "createdAt": "2021-01-11T08:00:00Z",
+      "updatedAt": "2026-07-30T14:22:10Z",
+      "completion": 0.91,
+      "fields": {
+        "level": "1"
+      },
+      "relations": [
+        {
+          "id": "r-bc1-child-bc2",
+          "type": "relToChild",
+          "targetId": "b1000000-0000-4000-8000-000000000002",
+          "targetType": "BusinessCapability"
+        },
+        {
+          "id": "r-bc1-app1",
+          "type": "relBusinessCapabilityToApplication",
+          "targetId": "a1000000-0000-4000-8000-000000000001",
+          "targetType": "Application",
+          "activeFrom": "2022-03-01"
+        }
+      ]
+    },
+    {
+      "id": "b1000000-0000-4000-8000-000000000002",
+      "type": "BusinessCapability",
+      "displayName": "Order Capture",
+      "status": "ACTIVE",
+      "completion": 0.55,
+      "fields": {
+        "level": "2"
+      },
+      "relations": [
+        {
+          "id": "r-bc2-parent-bc1",
+          "type": "relToParent",
+          "targetId": "b1000000-0000-4000-8000-000000000001",
+          "targetType": "BusinessCapability"
+        }
+      ]
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "type": "Application",
+      "subType": "businessApplication",
+      "name": "payments-gateway",
+      "displayName": "Payments Gateway",
+      "description": "Authorises and captures card payments.",
+      "status": "ACTIVE",
+      "createdAt": "2020-06-02T09:30:00Z",
+      "updatedAt": "2026-08-01T11:05:00Z",
+      "completion": 0.83,
+      "lifecycle": {
+        "current": "active",
+        "phases": [
+          {
+            "phase": "plan",
+            "startDate": "2020-01-01"
+          },
+          {
+            "phase": "phaseIn",
+            "startDate": "2020-06-01"
+          },
+          {
+            "phase": "active",
+            "startDate": "2021-04-01"
+          }
+        ]
+      },
+      "tags": [
+        {
+          "id": "t-cloud",
+          "name": "Cloud",
+          "group": "Hosting"
+        },
+        {
+          "name": "PCI"
+        }
+      ],
+      "subscriptions": [
+        {
+          "email": "accountable@example.org",
+          "type": "RESPONSIBLE",
+          "roles": [
+            "Application Owner"
+          ]
+        },
+        {
+          "email": "responsible@example.org",
+          "type": "OBSERVER",
+          "roles": []
+        }
+      ],
+      "fields": {
+        "functionalSuitability": "adequate",
+        "technicalSuitability": "unreasonable"
+      },
+      "relations": [
+        {
+          "id": "r-app1-bc1",
+          "type": "relApplicationToBusinessCapability",
+          "targetId": "b1000000-0000-4000-8000-000000000001",
+          "targetType": "BusinessCapability",
+          "description": "Realises order payment capture."
+        },
+        {
+          "id": "r-app1-itc1",
+          "type": "relApplicationToITComponent",
+          "targetId": "c1000000-0000-4000-8000-000000000001",
+          "targetType": "ITComponent",
+          "activeFrom": "2021-04-01",
+          "activeUntil": "2027-12-31"
+        },
+        {
+          "id": "r-app1-iface1",
+          "type": "relApplicationToInterface",
+          "targetId": "f1000000-0000-4000-8000-000000000001",
+          "targetType": "Interface"
+        },
+        {
+          "id": "r-app1-ug1",
+          "type": "relApplicationToOwningUserGroup",
+          "targetId": "u1000000-0000-4000-8000-000000000001",
+          "targetType": "UserGroup"
+        }
+      ]
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "type": "Application",
+      "subType": "legacy monolith",
+      "displayName": "Ledger",
+      "status": "ACTIVE",
+      "completion": 0.42,
+      "lifecycle": {
+        "current": "phaseOut",
+        "phases": [
+          {
+            "phase": "phaseOut",
+            "startDate": "2026-01-01"
+          }
+        ]
+      },
+      "relations": []
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000001",
+      "type": "ITComponent",
+      "subType": "middleware",
+      "displayName": "PostgreSQL 16",
+      "status": "ACTIVE",
+      "completion": 0.7,
+      "fields": {},
+      "relations": [
+        {
+          "id": "r-itc1-app1",
+          "type": "relITComponentToApplication",
+          "targetId": "a1000000-0000-4000-8000-000000000001",
+          "targetType": "Application"
+        }
+      ]
+    },
+    {
+      "id": "f1000000-0000-4000-8000-000000000001",
+      "type": "Interface",
+      "displayName": "Payment Authorisation API",
+      "status": "ACTIVE",
+      "completion": 0.6,
+      "fields": {
+        "interfaceType": "SYNCHRONOUS",
+        "frequency": "onDemand"
+      },
+      "relations": [
+        {
+          "id": "r-iface1-provider-app1",
+          "type": "relInterfaceToProviderApplication",
+          "targetId": "a1000000-0000-4000-8000-000000000001",
+          "targetType": "Application"
+        },
+        {
+          "id": "r-iface1-consumer-app2",
+          "type": "relInterfaceToConsumerApplication",
+          "targetId": "a1000000-0000-4000-8000-000000000002",
+          "targetType": "Application"
+        }
+      ]
+    },
+    {
+      "id": "p1000000-0000-4000-8000-000000000001",
+      "type": "Platform",
+      "displayName": "Customer Data Platform",
+      "description": "Groups the capabilities, applications and technologies that serve customer data.",
+      "status": "ACTIVE",
+      "completion": 0.5,
+      "relations": [
+        {
+          "id": "r-plat1-app1",
+          "type": "relPlatformToApplication",
+          "targetId": "a1000000-0000-4000-8000-000000000001",
+          "targetType": "Application"
+        }
+      ]
+    }
+  ]
+}

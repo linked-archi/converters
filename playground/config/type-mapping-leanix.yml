@@ -1,0 +1,216 @@
+# LeanIX Type Mapping (reference / overrides)
+#
+# You normally DON'T need this file. The converter types its output in the PUBLISHED LeanIX Meta
+# Model v4 ontology, so a workspace on the out-of-the-box metamodel already produces resolvable,
+# validatable classes with no mapping at all:
+#
+#   fact sheet type "Application"            → lmm:Application   (⊑ lmm:FactSheet ⊑ arch:Element)
+#   fact sheet type "BusinessCapability"     → lmm:BusinessCapability
+#   subtype "businessApplication"            → lmm:BusinessApplication, ALONGSIDE lmm:Application
+#   subtype "saas" on an ITComponent         → lmm:SaaS, alongside lmm:ITComponent (every shipped subtype)
+#   relation relApplicationToITComponent     → lmm:Uses + lmm:uses + lmm:qualifiedUses
+#   relation relITComponentToApplication     → the same edge, same direction (Application → ITComponent)
+#   relToParent / relToChild                 → lmm:FactSheetHierarchy (+ skos:broader alongside)
+#   relPlatformToApplication                 → lmm:Runs, platform -> application
+#   status "ACTIVE"                          → lmm:factSheetStatus lmm:StatusActive
+#   lifecycle "active"                       → ap:atLifecycleStage ap:Active
+#
+# Namespaces: https://meta.linked.archi/leanix/onto#        (lmm:,  Meta Model v4)
+#             https://meta.linked.archi/leanix/v3/onto#     (lmm3:, Meta Model v3)
+#             https://meta.linked.archi/leanix/shapes#      (lmmsh:)
+#             https://meta.linked.archi/leanix/metamodel#   (lmmmm:LeanIXv4)
+#
+# Reach for this file in three cases:
+#
+#   1. Your workspace RENAMED a fact sheet type or a relation. The converter keys on the name your
+#      workspace uses, so a rename means no published class is found — the fact sheet keeps
+#      lmm:FactSheet, the relation keeps arch:QualifiedRelationship, and the run warns. Map it here.
+#   2. Your workspace ADDED a type or relation. Same handling; map it to whatever you decide it means.
+#   3. You want LeanIX output typed in ANOTHER vocabulary — ArchiMate, below — so it merges with
+#      models converted from other notations.
+#
+# Two rules about keys:
+#
+#   - `elements:` keys are the fact sheet type name exactly as your workspace spells it — or a
+#     SUBTYPE, see below.
+#   - `relationships:` / `predicates:` / `qualifiedPredicates:` keys are matched against the relation
+#     FIELD names your export declares (relApplicationToITComponent) and, failing that, against the
+#     canonical name the converter resolved (Uses). Prefer the field name: it is the one you can
+#     see in the export and in the LeanIX GraphQL schema.
+#
+# ── Subtypes ──
+#
+# LeanIX does not model a subtype as a fact sheet type. A Business Application is an `Application`
+# fact sheet whose `category` is `businessApplication`, which is why the pull needs `subType:
+# category` on the type before there is anything here to map. The published ontology declares a class
+# for every subtype LeanIX ships — lmm:BusinessApplication, lmm:AIAgent, lmm:Software, lmm:SaaS,
+# lmm:MCPServer, lmm:Team, lmm:Project… — so for those you need no entry at all: the converter finds
+# it under the fact sheet's own type and emits it ALONGSIDE the parent, so a Business Application is
+# `a lmm:Application, lmm:BusinessApplication` and a query for applications still finds it.
+#
+# You need an entry for a subtype your workspace added, or for a shipped one you mean something else
+# by — an entry wins over the published class. Two key forms, tried in this order:
+#
+#   ITComponent/middleware:  …   # qualified. Prefer this: a bare token is not unique across types.
+#   middleware:              …   # bare. Matches that subtype under ANY type. Capitalised also works.
+#
+# The name LEFT of the slash is the one YOUR WORKSPACE uses, never the class you mapped the type to —
+# the two lookups are independent, so mapping a type does not change its subtypes' key. A workspace
+# with UserGroup where the standard metamodel has Organization writes:
+#
+#   UserGroup:       https://meta.linked.archi/leanix/onto#Organization
+#   UserGroup/team:  https://meta.linked.archi/leanix/onto#Team               # ✓
+#   Organization/team: …                                                     # ✗ matches nothing
+#
+# It is not silent when you get it wrong: the run reports the subtype and names the key that works.
+#
+# Failing both, `--ns-vocab` mints a class for it in a namespace you own — which is often the right
+# answer for a custom subtype, and needs no entry here. Failing that too, the fact sheet is still
+# typed as its parent and the run says which subtypes reached no class. `leanix2linkedarchi
+# mapping-report` lists them before you convert.
+#
+# A mapped class REPLACES the published one. lmm:FactSheet stays either way, so the published naming
+# shape (lmmsh:LeanIXFactSheetLabelShape) still applies.
+#
+# Usage:
+#   leanix2linkedarchi convert factsheets.json \
+#     --type-mapping config/type-mapping-leanix.yml \
+#     --base-iri https://example.org/la/ --format TRIG -o out.trig
+
+namespaces:
+  lmm: https://meta.linked.archi/leanix/onto#
+  am: https://meta.linked.archi/archimate3/onto#
+
+# ── Case 1 & 2: a renamed or custom type, mapped back onto the published vocabulary ──
+#
+# elements:
+#   BusinessApp:    https://meta.linked.archi/leanix/onto#Application
+#   Capability:     https://meta.linked.archi/leanix/onto#BusinessCapability
+#   ProductFamily:  https://meta.linked.archi/leanix/onto#BusinessContext
+#
+# relationships:
+#   relBusinessAppToCapability: https://meta.linked.archi/leanix/onto#Supports
+# predicates:
+#   relBusinessAppToCapability: https://meta.linked.archi/leanix/onto#supports
+# qualifiedPredicates:
+#   relBusinessAppToCapability: https://meta.linked.archi/leanix/onto#qualifiedSupports
+
+# ── Case 3: LeanIX output typed in ArchiMate, to merge with ArchiMate models ──
+#
+# The correspondence is a judgement, not a fact: an ITComponent is a Node in some workspaces and
+# SystemSoftware in others, depending on what the tenant puts there. Decide it once, here, where it
+# is reviewable — and then `validate --shapes relationships` brings ArchiMate's own source/target
+# rules to bear on a LeanIX-derived graph.
+
+elements:
+  # ── Fact sheet types ──
+  Application: https://meta.linked.archi/archimate3/onto#ApplicationComponent
+  BusinessCapability: https://meta.linked.archi/archimate3/onto#Capability
+  BusinessContext: https://meta.linked.archi/archimate3/onto#BusinessFunction
+  Interface: https://meta.linked.archi/archimate3/onto#ApplicationInterface
+  DataObject: https://meta.linked.archi/archimate3/onto#DataObject
+  ITComponent: https://meta.linked.archi/archimate3/onto#Node
+  TechCategory: https://meta.linked.archi/archimate3/onto#Node
+  Platform: https://meta.linked.archi/archimate3/onto#Grouping
+  Provider: https://meta.linked.archi/archimate3/onto#BusinessActor
+  Organization: https://meta.linked.archi/archimate3/onto#BusinessActor
+  Objective: https://meta.linked.archi/archimate3/onto#Goal
+  Initiative: https://meta.linked.archi/archimate3/onto#WorkPackage
+  System: https://meta.linked.archi/archimate3/onto#Node
+
+  # ── Subtypes ──
+  #
+  # Needed here only because this file retypes everything into ArchiMate. On a plain run every subtype
+  # LeanIX ships already reaches its lmm: class — lmm:BusinessApplication, lmm:Software… — with no entry.
+  # Mapping a subtype is what keeps a distinction ArchiMate draws: `hardware` is an am:Device while its
+  # parent `ITComponent` is an am:Node, and without the entry both collapse into the same class.
+  #
+  # Bare keys, so they apply wherever the subtype appears. Written capitalised for symmetry with the
+  # types above; LeanIX spells them lower camel (`businessApplication`) and either form is accepted.
+  BusinessApplication: https://meta.linked.archi/archimate3/onto#ApplicationComponent
+  Microservice: https://meta.linked.archi/archimate3/onto#ApplicationComponent
+  Process: https://meta.linked.archi/archimate3/onto#BusinessProcess
+  Product: https://meta.linked.archi/archimate3/onto#Product
+  ValueStream: https://meta.linked.archi/archimate3/onto#ValueStream
+
+  # ITComponent's subtypes, under qualified keys, which is the form to prefer: `service` is an
+  # ITComponent subtype here, and nothing stops a workspace using the same word under another type
+  # meaning something else.
+  ITComponent/software: https://meta.linked.archi/archimate3/onto#SystemSoftware
+  ITComponent/hardware: https://meta.linked.archi/archimate3/onto#Device
+  ITComponent/service: https://meta.linked.archi/archimate3/onto#TechnologyService
+
+# Keyed by the field names the export declares. Both sides of a pair may be listed; the converter
+# collapses them onto one edge before it looks a mapping up, so one entry is enough.
+relationships:
+  relApplicationToBusinessCapability: https://meta.linked.archi/archimate3/onto#Realization
+  relApplicationToITComponent: https://meta.linked.archi/archimate3/onto#Serving
+  relApplicationToInterface: https://meta.linked.archi/archimate3/onto#Composition
+  relApplicationToDataObject: https://meta.linked.archi/archimate3/onto#Access
+  relInitiativeToApplication: https://meta.linked.archi/archimate3/onto#Influence
+  relObjectiveToInitiative: https://meta.linked.archi/archimate3/onto#Realization
+  relOrganizationToApplication: https://meta.linked.archi/archimate3/onto#Serving
+  relITComponentToProvider: https://meta.linked.archi/archimate3/onto#Association
+  relITComponentToTechCategory: https://meta.linked.archi/archimate3/onto#Specialization
+  # Every one of these has a published LeanIX class of its own now, so these entries only RETYPE them
+  # into ArchiMate — none of them is needed to give an edge a class in the first place.
+  relToChild: https://meta.linked.archi/archimate3/onto#Composition
+  relInterfaceToConsumerApplication: https://meta.linked.archi/archimate3/onto#Serving
+  relPlatformToApplication: https://meta.linked.archi/archimate3/onto#Aggregation
+  relApplicationToBusinessContext: https://meta.linked.archi/archimate3/onto#Serving
+  relObjectiveToBusinessCapability: https://meta.linked.archi/archimate3/onto#Influence
+  relSystemToApplication: https://meta.linked.archi/archimate3/onto#Composition
+
+# Predicates for --emit-direct-rel-triples.
+#
+# Without an entry the converter uses the published unqualified property (lmm:uses) — but only
+# while the relationship still carries its published LeanIX class. Once `relationships:` above has
+# retyped it, the published predicate no longer describes it: lmm:uses is declared against
+# lmm:Uses, and rdfs:range is an entailment rather than a constraint, so a reasoner would infer
+# lmm:Uses straight back onto a resource this mapping deliberately made an am:Serving. So a
+# retyped edge with no entry here gets no direct triple at all — the relationship resource still
+# carries the statement. One entry per `relationships:` entry keeps the shortcut.
+predicates:
+  relApplicationToBusinessCapability: https://meta.linked.archi/archimate3/onto#realizes
+  relApplicationToITComponent: https://meta.linked.archi/archimate3/onto#serves
+  relApplicationToInterface: https://meta.linked.archi/archimate3/onto#composedOf
+  relApplicationToDataObject: https://meta.linked.archi/archimate3/onto#accesses
+  relInitiativeToApplication: https://meta.linked.archi/archimate3/onto#influences
+  relObjectiveToInitiative: https://meta.linked.archi/archimate3/onto#realizes
+  relOrganizationToApplication: https://meta.linked.archi/archimate3/onto#serves
+  relITComponentToProvider: https://meta.linked.archi/archimate3/onto#associatedWith
+  relITComponentToTechCategory: https://meta.linked.archi/archimate3/onto#specializes
+  relToChild: https://meta.linked.archi/archimate3/onto#composedOf
+  relInterfaceToConsumerApplication: https://meta.linked.archi/archimate3/onto#serves
+  relPlatformToApplication: https://meta.linked.archi/archimate3/onto#aggregates
+  relApplicationToBusinessContext: https://meta.linked.archi/archimate3/onto#serves
+  relObjectiveToBusinessCapability: https://meta.linked.archi/archimate3/onto#influences
+  relSystemToApplication: https://meta.linked.archi/archimate3/onto#composedOf
+
+# Predicates from the source element to the relationship resource.
+#
+# Without an entry the converter uses the published qualified property (lmm:qualifiedUses) where
+# the relationship kept its published class, and arch:hasQualifiedRelationship where it did not —
+# either because the ontology declares none, or because `relationships:` retyped the class and the
+# published predicate's range would contradict the new type. The run warns in that second case and
+# names the key to add, because arch:hasQualifiedRelationship answers "which relationships leave this
+# element" but not "of what kind".
+#
+# One entry per `relationships:` entry. ArchiMate publishes a qualified form for every class used
+# above, so there is always a term to name rather than one to invent.
+qualifiedPredicates:
+  relApplicationToBusinessCapability: https://meta.linked.archi/archimate3/onto#qualifiedRealization
+  relApplicationToITComponent: https://meta.linked.archi/archimate3/onto#qualifiedServing
+  relApplicationToInterface: https://meta.linked.archi/archimate3/onto#qualifiedComposition
+  relApplicationToDataObject: https://meta.linked.archi/archimate3/onto#qualifiedAccess
+  relInitiativeToApplication: https://meta.linked.archi/archimate3/onto#qualifiedInfluence
+  relObjectiveToInitiative: https://meta.linked.archi/archimate3/onto#qualifiedRealization
+  relOrganizationToApplication: https://meta.linked.archi/archimate3/onto#qualifiedServing
+  relITComponentToProvider: https://meta.linked.archi/archimate3/onto#qualifiedAssociation
+  relITComponentToTechCategory: https://meta.linked.archi/archimate3/onto#qualifiedSpecialization
+  relToChild: https://meta.linked.archi/archimate3/onto#qualifiedComposition
+  relInterfaceToConsumerApplication: https://meta.linked.archi/archimate3/onto#qualifiedServing
+  relPlatformToApplication: https://meta.linked.archi/archimate3/onto#qualifiedAggregation
+  relApplicationToBusinessContext: https://meta.linked.archi/archimate3/onto#qualifiedServing
+  relObjectiveToBusinessCapability: https://meta.linked.archi/archimate3/onto#qualifiedInfluence
+  relSystemToApplication: https://meta.linked.archi/archimate3/onto#qualifiedComposition

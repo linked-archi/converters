@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The shop's process, in a file of its own. customer-order.bpmn imports it and refers to its process and
+  its receive task by QName, as BPMN 2.0.2 §15.3.1-15.3.2 describes.
+-->
+<bpmn:definitions
+    xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+    xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+    xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+    id="Definitions_Fulfilment"
+    targetNamespace="https://example.org/bpmn/order-fulfilment">
+
+  <bpmn:process id="Process_Fulfilment" name="Fulfil order" isExecutable="false">
+    <bpmn:receiveTask id="Task_ReceiveOrder" name="Receive order">
+      <bpmn:outgoing>Flow_ToShip</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:task id="Task_Ship" name="Ship order">
+      <bpmn:incoming>Flow_ToShip</bpmn:incoming>
+    </bpmn:task>
+    <bpmn:sequenceFlow id="Flow_ToShip" sourceRef="Task_ReceiveOrder" targetRef="Task_Ship"/>
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_Fulfilment">
+    <bpmndi:BPMNPlane id="Plane_Fulfilment" bpmnElement="Process_Fulfilment">
+      <bpmndi:BPMNShape id="Shape_ReceiveOrder" bpmnElement="Task_ReceiveOrder">
+        <dc:Bounds x="100" y="80" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Ship" bpmnElement="Task_Ship">
+        <dc:Bounds x="260" y="80" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_ToShip" bpmnElement="Flow_ToShip">
+        <di:waypoint x="200" y="120"/>
+        <di:waypoint x="260" y="120"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

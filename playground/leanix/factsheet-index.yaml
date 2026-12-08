@@ -1,0 +1,38 @@
+# Fact sheet index for the LeanIX export, read by leanix2linkedarchi.
+#
+# 'leanix-pull pull --write-index' generates a file like this one and never overwrites it
+# afterwards, because the index holds decisions a pull knows nothing about: the model id, the
+# lifecycle state, and any statement the LeanIX metamodel has no field for.
+#
+# A LeanIX export has no extension point of its own — it is a snapshot of somebody else's system,
+# and anything written into it would be gone at the next pull — so the index is the only route for
+# extension data here, exactly as it is for Backstage.
+
+prefixes:
+  am: https://meta.linked.archi/archimate3/onto#
+  kg: https://example.org/graph/
+  x: https://example.org/vocab#
+
+model:
+  id: leanix-acme
+  title: "LeanIX — acme"
+  author: "Enterprise Architecture"
+  version: "2026-08-15"
+  architectureState: baseline
+  description: "Fact sheet types in scope: BusinessCapability, Application, Interface, ITComponent"
+  data:
+    x:sourceSystem: "LeanIX"
+
+views:
+  - id: factsheets
+    file: factsheets.json
+    status: publish
+    elements:
+      # By fact sheet id. displayName and name work too, but LeanIX does not require names to be
+      # unique — a name matching two fact sheets is refused and reported rather than attached to
+      # whichever was parsed last.
+      a1000000-0000-4000-8000-000000000001:
+        links:
+          am:realizes: kg:CAP-OrderManagement
+        data:
+          x:costCentre: "CC-4711"

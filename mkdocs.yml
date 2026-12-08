@@ -1,0 +1,118 @@
+site_name: Linked.Archi Converters
+site_description: Unified converters for transforming architecture notation files to RDF
+site_url: !ENV [CONVERTER_SITE_URL, "https://linked-archi.github.io/converters"]
+repo_url: !ENV [CONVERTER_REPO_URL, "https://github.com/linked-archi/converters"]
+repo_name: linked-archi-converters
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - content.code.copy
+    - search.suggest
+
+plugins:
+  - search
+  - mermaid2
+
+# Inlines CHANGELOG.md into docs/changelog.md with its links rewritten, so the release notes
+# reach the reference pages from the site as well as from the repository. A build-time rewrite
+# rather than an edit, because the links can only be relative to one of the two locations.
+# No extra dependency: `hooks` is core MkDocs. See scripts/mkdocs_hooks.py.
+hooks:
+  - scripts/mkdocs_hooks.py
+
+markdown_extensions:
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  # Lets docs/changelog.md include the repository CHANGELOG.md verbatim, so
+  # release notes are not maintained twice. Paths resolve from the project root.
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - admonition
+  - pymdownx.details
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Downloads: downloads.md
+  - Release Notes: changelog.md
+  - End-to-End Workflow:
+    - Pipeline Overview: workflow/overview.md
+    - Self-Hosting the Converters: workflow/self-hosting.md
+    - Authoring Models (Source Repo): workflow/source-project.md
+    - Aggregating into a Graph: workflow/aggregation-graph.md
+  - Architecture:
+    - Overview: architecture/overview.md
+    - Component Interactions: architecture/components.md
+    - Output Serialization: architecture/serialization.md
+    - SVG Rendering: architecture/svg-rendering.md
+    - Diagram Index Files: architecture/diagram-index.md
+    - Architecture State: architecture/architecture-state.md
+    - Extension Data: architecture/extension-data.md
+    - Identifiers: architecture/identifiers.md
+    - IRI Path Shape (for Consumers): architecture/iri-path-shape.md
+    - Intermediate Model Strategy: architecture/intermediate-model-strategy.md
+    - Decisions:
+      - 0001 Where Model Identity Lives: architecture/decisions/0001-model-identity-ownership.md
+      - 0002 Models Hold Views: architecture/decisions/0002-model-view-granularity.md
+      - 0003 Changing a Published Identity: architecture/decisions/0003-identity-change.md
+      - 0004 Lifecycle States: architecture/decisions/0004-lifecycle-states.md
+      - 0005 What Names a PlantUML Relationship: architecture/decisions/0005-plantuml-relationship-identity.md
+      - 0006 Diagram and Model Conformance: architecture/decisions/0006-diagram-and-model-conformance.md
+      - 0007 Notation Keywords and Element Typing: architecture/decisions/0007-notation-keywords-and-element-typing.md
+      - 0008 Provenance, PROV-O and the Source Commit: architecture/decisions/0008-provenance-prov-o-and-source-commit.md
+      - 0009 A Lifeline Is Not the Thing It Represents: architecture/decisions/0009-lifelines-and-what-they-represent.md
+      - 0010 What Names a PlantUML Element: architecture/decisions/0010-plantuml-element-identity.md
+      - 0011 Which Reality a Diagram Describes: architecture/decisions/0011-architecture-state.md
+  - Converters:
+    - ArchiMate: converters/archimate.md
+
+    - BPMN: converters/bpmn.md
+    - PlantUML: converters/plantuml.md
+    - Structurizr / C4: converters/structurizr.md
+    - Backstage: converters/backstage.md
+    - LeanIX: converters/leanix.md
+  - LeanIX Pull:
+    - Pulling a Workspace: leanix/pull.md
+    - Export Format: leanix/export-format.md
+  - Backstage Pull:
+    - Collecting a Catalog: backstage/pull.md
+  - Validation: validation.md
+  - Configuration:
+    - Type Mapping: config/type-mapping.md
+    - Ontology Alignment: config/ontology-alignment.md
+  - Playground: playground.md
+  - Development:
+    - Adding a Converter: development/adding-converter.md
+    - Converter Development Guide: development/converter-development-guide.md
+    - Converter Alternatives: development/converter-alternatives.md
+    - Testing: development/testing.md
+    - Releasing: development/releasing.md
+    - Docker & CI: ci-usage.md
+    - Generator Specification: guide/generator-spec.md

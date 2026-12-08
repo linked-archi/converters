@@ -1,0 +1,31 @@
+'!la-prefix am: https://meta.linked.archi/archimate3/onto#
+'!la-prefix arch: https://meta.linked.archi/core#
+'!la-prefix owl: http://www.w3.org/2002/07/owl#
+'!la-prefix kg: https://example.org/graph/
+'!la-prefix archi: https://example.org/archimate/
+'!la-prefix lx: https://leanix.example.com/factsheet/
+'!la-prefix x: https://example.org/vocab#
+@startuml
+title Order Handling
+
+class OrderService
+'!la-link OrderService am:realizes kg:CAP-OrderManagement
+'!la-link OrderService owl:sameAs archi:id-abc123-OrderService
+'!la-data OrderService x:costCentre CC-4711
+'!la-data OrderService x:owner Reference Data Team
+
+' The application serves the task, so the triple has to read from the application.
+' Referred to by its source identifier, PayGw, rather than its display name.
+class "Payment Gateway" as PayGw
+'!la-link PayGw am:serves lx:APP-payments Backward
+' And here by its display name, which needs quoting because it contains a space.
+'!la-link "Payment Gateway" arch:refines kg:CAP-Payments
+
+' Two deliberate defects follow: an undeclared prefix, and a subject nothing matches.
+class Ledger
+'!la-link Ledger skos:related kg:CAP-Accounting
+'!la-link Nowhere am:realizes kg:CAP-Missing
+
+OrderService --> PayGw
+PayGw --> Ledger
+@enduml

@@ -1,0 +1,29 @@
+# Build outputs (rebuilt inside Docker)
+**/build/
+**/out/
+**/.gradle/
+**/.kotlin/
+
+# IDE
+**/.idea/
+**/*.iml
+
+# OS
+**/.DS_Store
+
+# Playground output
+playground/out/
+playground/tst/
+playground/archimate/archisurance.xml
+playground/archimate/archimetal.xml
+site/
+
+# Git
+.git/
+
+# Local credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key

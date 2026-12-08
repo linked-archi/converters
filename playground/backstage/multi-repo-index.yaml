@@ -1,0 +1,22 @@
+# Catalog index for multi-repo collection
+#
+# Simulates files collected from two repositories:
+#   repo-payments/  — payment team's services
+#   repo-platform/  — platform team's shared infra + org structure
+#
+# Each entry assigns a stable model-id and controls publish/draft status.
+
+diagrams:
+  - id: payments-services
+    file: repo-payments/catalog-info.yaml
+    status: publish
+    title: "Payment Services"
+    author: "Payments Team"
+    description: "All payment domain services, APIs, and resources."
+
+  - id: platform-org
+    file: repo-platform/catalog-info.yaml
+    status: publish
+    title: "Platform & Organisation"
+    author: "Platform Team"
+    description: "Shared infrastructure, teams, and domains."

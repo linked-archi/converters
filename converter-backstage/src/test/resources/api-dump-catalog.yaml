@@ -1,0 +1,56 @@
+---
+# Shaped like a catalog API response rather than an authored descriptor: it carries the read-only
+# `relations` and `status` fields, which a descriptor file is not supposed to contain.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: order-service
+  uid: 1f2e3d4c-0000-4000-8000-000000000001
+  etag: ZjU2MWRkZWU
+spec:
+  type: service
+  lifecycle: production
+  owner: team-orders          # also stated in the relations array below: must merge, not double
+relations:
+  - type: ownedBy             # canonical direction, as written
+    targetRef: group:default/team-orders
+  - type: partOf              # Component -> System: system membership
+    targetRef: system:default/ordering
+  - type: partOf              # Component -> Component: component composition
+    targetRef: component:default/order-platform
+  - type: myCompany-maintainerOf   # a custom processor's own type: no published class
+    targetRef: group:default/team-platform
+status:
+  items:
+    - type: backstage.io/catalog-processing
+      level: error
+      message: "NotFoundError: File not found"
+      error:
+        name: NotFoundError
+        message: File not found
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: team-orders
+spec:
+  type: team
+relations:
+  - type: ownerOf             # the reverse half of the same ownership fact: must swap and merge
+    targetRef: component:default/order-service
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: ordering
+spec:
+  owner: team-orders
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: order-platform
+spec:
+  type: service
+  lifecycle: production
+  owner: team-orders

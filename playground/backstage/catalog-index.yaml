@@ -1,0 +1,15 @@
+# Backstage catalog index
+#
+# Lists which catalog files to process and assigns stable model IDs.
+# Files with status: draft are skipped unless --include-drafts is passed.
+#
+# This pattern is useful for multi-repo setups where catalog files are
+# collected from multiple repositories into a single directory.
+
+diagrams:
+  - id: payment-catalog
+    file: sample-catalog.yaml
+    status: publish
+    title: "Payment Platform Catalog"
+    author: "Platform Team"
+    description: "All payment domain entities from Backstage."
