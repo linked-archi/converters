@@ -24,7 +24,10 @@
 #
 set -eu
 
-DIR="$(cd "$(dirname "$0")/.." && pwd)"
+# This script's absolute path, taken before the directory changes: usage() reads
+# the header from it, so the script can be started from any working directory.
+case "$0" in /*) SELF="$0" ;; *) SELF="$PWD/$0" ;; esac
+DIR="$(cd "$(dirname "$SELF")/.." && pwd)"
 cd "$DIR"
 
 DEFAULT_BRANCH="main"
@@ -101,7 +104,7 @@ replace_first_line() {
 
 usage() {
   # The header comment block, minus the shebang, is the usage text.
-  awk 'NR>2 { if (/^#/) { sub(/^# ?/, ""); print } else { exit } }' "$0"
+  awk 'NR>2 { if (/^#/) { sub(/^# ?/, ""); print } else { exit } }' "$SELF"
   cat <<'EOF'
 
 Options:
