@@ -434,18 +434,20 @@ Every converter emits these types and predicates (the interface between converte
 ```turtle
 # Element
 <element/{id}> a arch:Element, <domain-type> ;
-    skos:notation "{id}" ;
+    dct:identifier "{id}" ;
     skos:prefLabel "{name}"@en ;
     dct:isPartOf <folder/{category}> .
 
-# Relationship
+# Relationship — the identifier its source gives it, or, where the source gives none,
+# the name composed for it
 <relationship/{id}> a arch:QualifiedRelationship, <domain-type> ;
     arch:source <element/{src}> ;
     arch:target <element/{tgt}> ;
-    skos:notation "{id}" .
+    dct:identifier "{id}" .          # or: skos:notation "{composed name}"
 
 # View / Diagram
 <view/{id}> a arch:Diagram ;
+    dct:identifier "{id}" ;
     skos:prefLabel "{name}"@en .
 
 # View node, named in its view
@@ -465,6 +467,12 @@ Every converter emits these types and predicates (the interface between converte
     schema:itemListElement <folder/{path}/item/{digest}> .
 <folder/{path}/item/{digest}> a schema:ListItem ; schema:position N ; schema:item <member> .
 ```
+
+The identifier a source gives a thing is its `dct:identifier` (`dcterms:identifier`), said once. A
+`skos:notation` is a name a converter composes for a thing its source does not identify: a PlantUML or a
+Backstage relationship. Releases up to 1.3.0 wrote both as `skos:notation "{id}"`; a reader of graphs converted
+before and after reads the identifier first, and the notation where there is none
+([ADR 0012](docs/architecture/decisions/0012-source-identifiers.md), which lists each converter's).
 
 ---
 

@@ -29,8 +29,11 @@ open class ConversionOptions(
      * `rdf:langString`, so labels are always language-tagged.
      */
     open val labelLanguage: String = LABEL_LANGUAGE_DEFAULT,
-    /** Emit skos:notation for IDs */
-    open val emitSkosNotation: Boolean = true,
+    /**
+     * Write the identifier a source gives a thing as `dcterms:identifier`, and the name composed for a thing it
+     * gives none as `skos:notation` (ADR 0012).
+     */
+    open val emitIdentifiers: Boolean = true,
     /** Emit shortcut {src} {pred} {tgt} triples when predicates are mapped */
     open val emitDirectRelTriples: Boolean = true,
     /** Include views/diagrams in output */

@@ -175,7 +175,7 @@ java -jar backstage2linkedarchi.jar convert \
 | `--[no-]emit-direct-rel-triples` | `true` | Emit `{src} bs:ownedBy {tgt}` shortcuts, each bridged back to its relationship with `rdf:reifies`. The qualified predicate (`bs:qualifiedOwnership` and its twelve siblings) is emitted either way |
 | `--emit-skos-labels` | `true` | Emit `skos:prefLabel` |
 | `--label-language` | `en` | BCP-47 tag for `skos:prefLabel` literals |
-| `--emit-skos-notation` | `true` | Emit `skos:notation` |
+| `--emit-identifiers` | `true` | Write an entity's `metadata.name` as `dct:identifier`, and a relationship's composed name as `skos:notation`. `--emit-skos-notation`, its name up to 1.3.0, is still accepted in this release |
 | `--diagrams-index` | none | YAML index assigning model IDs and publish status per catalog file. When given, **only indexed files are processed** — see the index-driven mode below |
 | `--diagrams-root` | index location | Root directory that index file paths are resolved against |
 | `--exclude-states` | none | Leave index entries in these lifecycle states out of the run. Every state is processed by default, so this is the only option that withholds one. Comma-separated, and it cannot name all five. See [Lifecycle states](../architecture/diagram-index.md#lifecycle-states) |
@@ -251,7 +251,7 @@ spec:
     <.../element/component/default/payment-api> a bs:Component, arch:Element, arch:ModelConcept ;
         arch:inModel <.../backstage/service-catalog/model> ;
         skos:prefLabel "Payment API"@en ;
-        skos:notation "payment-api" ;
+        dct:identifier "payment-api" ;
         skos:definition "REST API for payment operations." ;
         bs:entityRef "Component:default/payment-api" ;
         bs:kind "Component" ;

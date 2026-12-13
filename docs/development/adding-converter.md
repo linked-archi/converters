@@ -115,7 +115,7 @@ converters and consumers.
 ```turtle
 <element/{id}>
     a arch:Element, <domain-type> ;
-    skos:notation "{id}" ;
+    dct:identifier "{id}" ;
     skos:prefLabel "{name}"@en ;
     dct:isPartOf <{notation}/{model-id}/folder/Elements> .
 ```
@@ -126,7 +126,7 @@ converters and consumers.
     a arch:QualifiedRelationship, <domain-type> ;
     arch:source <element/{source-id}> ;
     arch:target <element/{target-id}> ;
-    skos:notation "{id}" ;
+    dct:identifier "{id}" ;
     dct:isPartOf <folder/relationships> .
 
 # Required. The way *in* to the relationship — see below.
@@ -182,10 +182,14 @@ Both invariants are asserted for every converter by `qualified-relations.feature
 ```turtle
 <view/{id}>
     a arch:Diagram, <notation-view-type> ;
-    skos:notation "{id}" ;
+    dct:identifier "{id}" ;
     skos:prefLabel "{name}"@en ;
     dct:isPartOf <folder/views> .
 ```
+
+The identifier is the one the source gives the thing, said once. Where a source gives a relationship
+none, write the name composed for it as `skos:notation` in its place
+([ADR 0012](../architecture/decisions/0012-source-identifiers.md)).
 
 **View node**, named in its view's IRI:
 ```turtle
@@ -343,8 +347,9 @@ class LinkedArchiEmitter : BaseLinkedArchiEmitter("mynotation") {
                 .add(vocab.inModel, modelIri)
                 .add(RDF.TYPE, typeIri)
 
-            if (opts.emitSkosNotation) mb.namedGraph(gSemantic).subject(iri)
-                .add(SKOS.NOTATION, vf.createLiteral(elem.id))
+            // The identifier the source gives the element, said once (ADR 0012).
+            if (opts.emitIdentifiers) mb.namedGraph(gSemantic).subject(iri)
+                .add(DCTERMS.IDENTIFIER, vf.createLiteral(elem.id))
             if (opts.emitSkosLabels) mb.namedGraph(gSemantic).subject(iri)
                 .add(SKOS.PREF_LABEL, labelLiteral(elem.name, opts.labelLanguage))
 
@@ -575,7 +580,7 @@ predicate declared against the class it replaced — see
 - [ ] Emits no `arch:unqualifiedForm` on instance data — it is schema-level only
 - [ ] Emits `arch:Diagram` on all views
 - [ ] Emits `skos:prefLabel` for names, language-tagged via `labelLiteral()`
-- [ ] Emits `skos:notation` for IDs
+- [ ] Emits `dct:identifier` for the identifier a source gives, and `skos:notation` only for a name it composes (ADR 0012)
 - [ ] Emits `dct:isPartOf` on all elements/relationships/views
 - [ ] Emits `arch:Folder` hierarchy via `emitStandardFolders()`
 - [ ] Emits `archvis:ArchNode` with `archvis:view` and bounds
@@ -593,7 +598,7 @@ predicate declared against the class it replaced — see
 - [ ] `--ns-core-vis` (override `archvis:` namespace)
 - [ ] `--type-mapping` (domain type YAML)
 - [ ] `--include-views` (enable view graph emission)
-- [ ] `--emit-skos-labels` / `--emit-skos-notation`
+- [ ] `--emit-skos-labels` / `--emit-identifiers`
 - [ ] `--[no-]emit-direct-rel-triples` (shortcut triples, on by default)
 
 ### Testing

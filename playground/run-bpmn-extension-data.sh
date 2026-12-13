@@ -27,7 +27,7 @@ java -jar "$JAR" convert \
   --format TRIG \
   --include-di \
   --emit-skos-labels \
-  --emit-skos-notation \
+  --emit-identifiers \
   --emit-extension-data \
   --ns-global-id https://example.org/graph/ \
   --type-mapping "$DIR/config/extension-namespaces.yml" \

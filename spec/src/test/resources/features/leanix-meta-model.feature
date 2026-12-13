@@ -57,7 +57,7 @@ Feature: A LeanIX export says which meta model it was shaped by
     When I convert "factsheets.json" with "--model-id acme"
     Then the run succeeds
     And there are exactly 1 relationships
-    And the relationship noted "r1" has "rdf:type" "https://meta.linked.archi/leanix/onto#Uses"
+    And the relationship identified "r1" has "rdf:type" "https://meta.linked.archi/leanix/onto#Uses"
 
   # ── v3 ────────────────────────────────────────────────────────────────────
 
@@ -91,11 +91,11 @@ Feature: A LeanIX export says which meta model it was shaped by
     When I convert "factsheets.json" with "--model-id acme --meta-model v3"
     Then the run succeeds
     And there are exactly 1 relationships
-    And the relationship noted "r1" is not an "https://meta.linked.archi/leanix/onto#Uses"
-    And the relationship noted "r1" is not an "https://meta.linked.archi/leanix/v3/onto#Uses"
-    And the relationship noted "r1" has "rdf:type" "https://meta.linked.archi/core#QualifiedRelationship"
-    And the relationship noted "r1" has "dct:type" "relApplicationToITComponent"
-    And the relationship noted "r1" has "dct:type" "relITComponentToApplication"
+    And the relationship identified "r1" is not an "https://meta.linked.archi/leanix/onto#Uses"
+    And the relationship identified "r1" is not an "https://meta.linked.archi/leanix/v3/onto#Uses"
+    And the relationship identified "r1" has "rdf:type" "https://meta.linked.archi/core#QualifiedRelationship"
+    And the relationship identified "r1" has "dct:type" "relApplicationToITComponent"
+    And the relationship identified "r1" has "dct:type" "relITComponentToApplication"
     And "leanix/acme/element/app-1" has "arch:hasQualifiedRelationship" "https://example.org/la/leanix/acme/relationship/uses--app-1--itc-1"
     And the output mentions "Meta Model v3 publishes no relationships"
 
@@ -112,8 +112,8 @@ Feature: A LeanIX export says which meta model it was shaped by
     When I convert "factsheets.json" with "--model-id acme --meta-model v3"
     Then the run succeeds
     And there are exactly 1 relationships
-    And the relationship noted "r1" has "arch:source" "https://example.org/la/leanix/acme/element/app-1"
-    And the relationship noted "r1" has "arch:target" "https://example.org/la/leanix/acme/element/itc-1"
+    And the relationship identified "r1" has "arch:source" "https://example.org/la/leanix/acme/element/app-1"
+    And the relationship identified "r1" has "arch:target" "https://example.org/la/leanix/acme/element/itc-1"
 
   Scenario: Attributes still land on the published lmm: terms under v3
     Status, completion, tags, subscriptions and lifecycle are platform features rather than meta
@@ -200,7 +200,7 @@ Feature: A LeanIX export says which meta model it was shaped by
     Then the run succeeds
     And "leanix/acme/element/ug-1" links to "lmm:Organization" via "rdf:type"
     And "leanix/acme/element/ug-1" links to "lmm3:FactSheet" via "rdf:type"
-    And the relationship noted "r1" has "rdf:type" "https://example.org/vocab#DependsOn"
+    And the relationship identified "r1" has "rdf:type" "https://example.org/vocab#DependsOn"
 
   # ── mapping-report ────────────────────────────────────────────────────────
 

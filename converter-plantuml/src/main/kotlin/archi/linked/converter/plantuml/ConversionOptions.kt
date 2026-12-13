@@ -35,7 +35,7 @@ data class ConversionOptions(
      * require `skos:prefLabel` to be an `rdf:langString`.
      */
     val labelLanguage: String = archi.linked.converter.core.ConversionOptions.LABEL_LANGUAGE_DEFAULT,
-    val emitSkosNotation: Boolean = true,
+    val emitIdentifiers: Boolean = true,
     val emitDirectRelTriples: Boolean = true,
     val includeViews: Boolean = true,
     val svgBaseIri: String? = null,

@@ -45,7 +45,7 @@ converters and consumers (rdf2docs, SPARQL queries, SHACL validation).
 ```turtle
 <element/{id}>
     a arch:Element, <domain-type> ;
-    skos:notation "{id}" ;
+    dct:identifier "{id}" ;
     skos:prefLabel "{name}"@en ;
     dct:isPartOf <{notation}/{model-id}/folder/Elements> .
 ```
@@ -56,7 +56,7 @@ converters and consumers (rdf2docs, SPARQL queries, SHACL validation).
     a arch:QualifiedRelationship, <domain-type> ;
     arch:source <element/{source-id}> ;
     arch:target <element/{target-id}> ;
-    skos:notation "{id}" ;
+    dct:identifier "{id}" ;
     dct:isPartOf <folder/relationships> .
 ```
 
@@ -64,10 +64,14 @@ converters and consumers (rdf2docs, SPARQL queries, SHACL validation).
 ```turtle
 <view/{id}>
     a arch:Diagram, <notation-view-type> ;
-    skos:notation "{id}" ;
+    dct:identifier "{id}" ;
     skos:prefLabel "{name}"@en ;
     dct:isPartOf <folder/views> .
 ```
+
+The identifier is the one the source gives the thing, said once. Where a source gives a relationship
+none, write the name composed for it as `skos:notation` in its place
+([ADR 0012](../architecture/decisions/0012-source-identifiers.md)).
 
 **View node**, named in its view's IRI:
 ```turtle
@@ -202,7 +206,7 @@ same profile filter once.
 The line is drawn around **geometry**, not around diagrams. It is easy to get wrong, and two
 converters did:
 
-- The `arch:View` resource goes in the **semantic** graph, with its `skos:notation`, label,
+- The `arch:View` resource goes in the **semantic** graph, with its `dct:identifier`, label,
   `arch:viewConformsToViewpoint`, `dct:isPartOf` and properties. A diagram is a model concept —
   something the model contains — so a query for the model's diagrams scoped to the semantic graph
   must find it.
@@ -349,7 +353,7 @@ Use this checklist when building or reviewing a converter.
 - [ ] Emits `arch:source` / `arch:target` on all relationships
 - [ ] Emits `arch:Diagram` on all views (or on the element that IS the view)
 - [ ] Emits `skos:prefLabel` for names
-- [ ] Emits `skos:notation` for IDs
+- [ ] Emits `dct:identifier` for the identifier a source gives, and `skos:notation` only for a name it composes (ADR 0012)
 - [ ] Emits `dct:isPartOf` on all elements, relationships, views pointing to a folder
 - [ ] Emits [`arch:inModel`](https://meta.linked.archi/core#inModel) on every element,
       relationship and view, pointing at the model. Membership carried only by the named graph is
@@ -380,7 +384,7 @@ Use this checklist when building or reviewing a converter.
 - [ ] `--type-mapping` (domain type YAML)
 - [ ] `--include-views` / `--include-di` (enable view graph emission)
 - [ ] `--emit-skos-labels` (use `skos:prefLabel` for names)
-- [ ] `--emit-skos-notation` (use `skos:notation` for IDs)
+- [ ] `--emit-identifiers` (write `dct:identifier` for IDs, and `skos:notation` for a composed name)
 - [ ] `--[no-]emit-direct-rel-triples` (shortcut triples, on by default)
 
 ### Verification
@@ -459,7 +463,7 @@ When implementing a new converter as an AI coding task, follow these rules.
 2. Always emit `arch:QualifiedRelationship` on relationships
 3. Always emit `arch:source` / `arch:target` on relationships
 4. Always emit `arch:Diagram` on views (or on the element that IS the view)
-5. Always emit `skos:prefLabel` for names and `skos:notation` for IDs
+5. Always emit `skos:prefLabel` for names and `dct:identifier` for the IDs a source gives
 
 ### View graph
 1. Emit `archvis:ArchNode` for each view node with `archvis:view` and bounds

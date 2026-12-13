@@ -39,8 +39,74 @@ object ExchangeParser {
         val bytes = input.readBytes()
         val propDefNames = parsePropertyDefinitions(bytes.inputStream())
         val model = parseModel(bytes.inputStream(), includeViews, propDefNames)
+        val own = parseModelOwn(bytes.inputStream(), propDefNames)
         val (folders, folderTree) = parseFolders(bytes.inputStream())
-        return model.copy(folders = folders, folderTree = folderTree)
+        return model.copy(
+            folders = folders,
+            folderTree = folderTree,
+            // Where `<model>` has no `<name>` of its own, the name read before stays.
+            names = own.names.ifEmpty { listOfNotNull(model.name) },
+            documentations = own.documentations,
+            properties = own.properties,
+        )
+    }
+
+    /**
+     * Texts of one kind, one a language: the first with text in each language, in the file's order. A text with
+     * no `xml:lang` counts as a language of its own; one that says nothing is none.
+     *
+     * A file may give a name once for each language. Keeping the last of them, as the parser did, kept one
+     * language and dropped the others without a word.
+     */
+    private class LangTexts {
+        private val seen = HashSet<String>()
+        val texts = mutableListOf<LangString>()
+        fun add(text: LangString) {
+            if (text.value.isEmpty() || !seen.add(text.lang?.lowercase() ?: "")) return
+            texts.add(text)
+        }
+    }
+
+    private class ModelOwn(val names: List<LangString>, val documentations: List<LangString>, val properties: List<ExchangePropertyValue>)
+
+    /**
+     * What `<model>` says of itself: the `<name>`s, the `<documentation>`s and the `<properties>` that are its
+     * own children. Read by depth, in a pass of its own: [parseModel] takes the first `<name>` it meets outside
+     * the three sections, which is the model's only where the model has one.
+     */
+    private fun parseModelOwn(input: InputStream, propDefNames: Map<String, String>): ModelOwn {
+        val factory = XMLInputFactory.newInstance().applySecureDefaults()
+        val reader = factory.createXMLEventReader(input)
+        val names = LangTexts()
+        val documentations = LangTexts()
+        val properties = mutableListOf<ExchangePropertyValue>()
+        var depth = 0
+        var inOwnProperties = false
+        while (reader.hasNext()) {
+            val ev = reader.nextEvent()
+            when {
+                ev.isStartElement -> {
+                    val s = ev.asStartElement()
+                    depth++
+                    val local = s.name.localPart
+                    // Each reader below reads to its element's end, so the depth is taken back here.
+                    when {
+                        depth == 2 && local == "name" -> { names.add(parseLangString(reader, s, local)); depth-- }
+                        depth == 2 && local == "documentation" -> { documentations.add(parseLangString(reader, s, local)); depth-- }
+                        depth == 2 && local == "properties" -> inOwnProperties = true
+                        depth == 3 && inOwnProperties && local == "property" -> {
+                            properties.add(parseProperty(reader, s, propDefNames))
+                            depth--
+                        }
+                    }
+                }
+                ev.isEndElement -> {
+                    if (depth == 2) inOwnProperties = false
+                    depth--
+                }
+            }
+        }
+        return ModelOwn(names.texts, documentations.texts, properties)
     }
 
     private fun parseFolders(input: InputStream): Pair<Map<String, String>, List<ExchangeFolder>> {
@@ -49,8 +115,8 @@ object ExchangeParser {
         val result = mutableMapOf<String, String>()
         var inOrganizations = false
         val pathStack = ArrayDeque<String>()          // label path for flat string
-        // Each entry: (label, mutableChildren, mutableMemberRefs)
-        val folderStack = ArrayDeque<Triple<String, MutableList<ExchangeFolder>, MutableList<String>>>()
+        // Each entry: the label it is named by, its folders and what its items name
+        val folderStack = ArrayDeque<OpenFolder>()
         val roots = mutableListOf<ExchangeFolder>()
 
         while (reader.hasNext()) {
@@ -70,13 +136,14 @@ object ExchangeParser {
                             val ref = refAttr(s, "identifierRef")
                             if (ref != null) {
                                 if (pathStack.isNotEmpty()) result[ref] = pathStack.joinToString("/")
-                                folderStack.lastOrNull()?.third?.add(ref)
+                                folderStack.lastOrNull()?.members?.add(ref)
                                 pathStack.addLast("")
-                                folderStack.addLast(Triple("", mutableListOf(), mutableListOf()))
+                                folderStack.addLast(OpenFolder(LangString("")))
                             } else {
+                                val identifier = attr(s, "identifier")?.trim()?.takeIf { it.isNotEmpty() }
                                 val label = readItemLabel(reader)
-                                pathStack.addLast(label)
-                                folderStack.addLast(Triple(label, mutableListOf(), mutableListOf()))
+                                pathStack.addLast(label.value)
+                                folderStack.addLast(OpenFolder(label, identifier))
                             }
                         }
                     }
@@ -87,13 +154,18 @@ object ExchangeParser {
                         in ORGANIZATION_ELEMENTS -> inOrganizations = false
                         "item" -> if (inOrganizations && pathStack.isNotEmpty()) {
                             pathStack.removeLast()
-                            val (label, children, members) = folderStack.removeLast()
+                            val open = folderStack.removeLast()
+                            val label = open.label.value
                             if (label.isNotEmpty()) {
                                 val slug = pathStack.joinToString("--") { it.slugify() } +
                                     (if (pathStack.isEmpty()) "" else "--") + label.slugify()
-                                val folder = ExchangeFolder(id = slug, name = label, children = children, memberRefs = members)
+                                val folder = ExchangeFolder(
+                                    id = slug, name = label, children = open.children, memberRefs = open.members,
+                                    nameLang = open.label.lang,
+                                    identifier = open.identifier,
+                                )
                                 if (folderStack.isEmpty()) roots.add(folder)
-                                else folderStack.last().second.add(folder)
+                                else folderStack.last().children.add(folder)
                             }
                         }
                     }
@@ -103,21 +175,27 @@ object ExchangeParser {
         return result to roots
     }
 
+    /** A folder being read: the label it is named by, with its language, its identifier, and what it holds so far. */
+    private class OpenFolder(val label: LangString, val identifier: String? = null) {
+        val children = mutableListOf<ExchangeFolder>()
+        val members = mutableListOf<String>()
+    }
+
     private fun String.slugify(): String =
         trim().lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
 
-    private fun readItemLabel(reader: XMLEventReader): String {
-        // Peek ahead for a <label> child before any nested <item>
+    private fun readItemLabel(reader: XMLEventReader): LangString {
+        // Peek ahead for a <label> child before any nested <item>: the first names the folder, in its language
         while (reader.hasNext()) {
             val ev = reader.nextEvent()
             if (ev.isStartElement && ev.asStartElement().name.localPart == "label") {
-                return readSimpleText(reader, "label").trim()
+                return parseLangString(reader, ev.asStartElement(), "label")
             }
             // If we hit a nested item or end of this item without finding a label, stop
-            if (ev.isStartElement && ev.asStartElement().name.localPart == "item") return ""
-            if (ev.isEndElement && ev.asEndElement().name.localPart == "item") return ""
+            if (ev.isStartElement && ev.asStartElement().name.localPart == "item") return LangString("")
+            if (ev.isEndElement && ev.asEndElement().name.localPart == "item") return LangString("")
         }
-        return ""
+        return LangString("")
     }
 
     private fun parsePropertyDefinitions(input: InputStream): Map<String, String> {
@@ -213,8 +291,8 @@ object ExchangeParser {
         val id = requireAttr(start, "identifier", fallback = "id")
         val type = xsiTypeLocal(start)
 
-        var name: LangString? = null
-        var documentation: LangString? = null
+        val names = LangTexts()
+        val documentations = LangTexts()
         val properties = mutableListOf<ExchangePropertyValue>()
 
         loop@ while (reader.hasNext()) {
@@ -223,8 +301,8 @@ object ExchangeParser {
                 ev.isStartElement -> {
                     val s = ev.asStartElement()
                     when (s.name.localPart) {
-                        "name", "label" -> name = parseLangString(reader, s, s.name.localPart)
-                        "documentation" -> documentation = parseLangString(reader, s, "documentation")
+                        "name", "label" -> names.add(parseLangString(reader, s, s.name.localPart))
+                        "documentation" -> documentations.add(parseLangString(reader, s, "documentation"))
                         "property" -> properties.add(parseProperty(reader, s, propDefNames))
                     }
                 }
@@ -239,9 +317,11 @@ object ExchangeParser {
         return ExchangeElement(
             id = id,
             type = type,
-            name = name,
-            documentation = documentation,
-            properties = properties
+            name = names.texts.firstOrNull(),
+            documentation = documentations.texts.firstOrNull(),
+            properties = properties,
+            names = names.texts,
+            documentations = documentations.texts,
         )
     }
 
@@ -258,8 +338,8 @@ object ExchangeParser {
         val accessType = attr(start, "accessType")
         val modifier = attr(start, "modifier")
 
-        var name: LangString? = null
-        var documentation: LangString? = null
+        val names = LangTexts()
+        val documentations = LangTexts()
         val properties = mutableListOf<ExchangePropertyValue>()
 
         loop@ while (reader.hasNext()) {
@@ -268,8 +348,8 @@ object ExchangeParser {
                 ev.isStartElement -> {
                     val s = ev.asStartElement()
                     when (s.name.localPart) {
-                        "name", "label" -> name = parseLangString(reader, s, s.name.localPart)
-                        "documentation" -> documentation = parseLangString(reader, s, "documentation")
+                        "name", "label" -> names.add(parseLangString(reader, s, s.name.localPart))
+                        "documentation" -> documentations.add(parseLangString(reader, s, "documentation"))
                         "property" -> properties.add(parseProperty(reader, s, propDefNames))
                     }
                 }
@@ -286,11 +366,13 @@ object ExchangeParser {
             type = type,
             source = source,
             target = target,
-            name = name,
-            documentation = documentation,
+            name = names.texts.firstOrNull(),
+            documentation = documentations.texts.firstOrNull(),
             properties = properties,
             accessType = accessType,
-            modifier = modifier
+            modifier = modifier,
+            names = names.texts,
+            documentations = documentations.texts,
         )
     }
 
@@ -298,8 +380,8 @@ object ExchangeParser {
         val id = requireAttr(start, "identifier", fallback = "id")
         val type = xsiTypeLocal(start)
 
-        var name: LangString? = null
-        var documentation: LangString? = null
+        val names = LangTexts()
+        val documentations = LangTexts()
         val properties = mutableListOf<ExchangePropertyValue>()
         val nodes = mutableListOf<ExchangeViewNode>()
         val connections = mutableListOf<ExchangeViewConnection>()
@@ -310,8 +392,8 @@ object ExchangeParser {
                 ev.isStartElement -> {
                     val s = ev.asStartElement()
                     when (s.name.localPart) {
-                        "name", "label" -> name = parseLangString(reader, s, s.name.localPart)
-                        "documentation" -> documentation = parseLangString(reader, s, "documentation")
+                        "name", "label" -> names.add(parseLangString(reader, s, s.name.localPart))
+                        "documentation" -> documentations.add(parseLangString(reader, s, "documentation"))
                         "property" -> properties.add(parseProperty(reader, s, propDefNames))
                         "node", "element" -> {
                             val parsedNodes = parseViewNodeRecursive(reader, s)
@@ -331,12 +413,14 @@ object ExchangeParser {
         return ExchangeView(
             id = id,
             type = type,
-            name = name,
-            documentation = documentation,
+            name = names.texts.firstOrNull(),
+            documentation = documentations.texts.firstOrNull(),
             properties = properties,
             nodes = nodes,
             connections = connections,
             viewpoint = attr(start, "viewpoint"),
+            names = names.texts,
+            documentations = documentations.texts,
         )
     }
 
@@ -373,8 +457,8 @@ object ExchangeParser {
                             h = h ?: attr(s, "height")?.toIntOrNull()
                             skipToEnd(reader, "bounds")
                         }
-                        // A group's name, a note's text; nested nodes read their own.
-                        "label" -> label = parseLangString(reader, s, "label")
+                        // A group's name, a note's text: its first label with text. Nested nodes read their own.
+                        "label" -> parseLangString(reader, s, "label").let { if (label == null && it.value.isNotEmpty()) label = it }
                         "style" -> style = parseStyle(reader, s)
                         // The view the node opens, when it is a reference to another view.
                         "viewRef" -> viewRef = viewRef ?: attr(s, "ref")
@@ -452,6 +536,14 @@ object ExchangeParser {
         val targetNodeRef = refAttr(start, "target", "targetRef")
         val bendpoints = mutableListOf<Pair<Int, Int>>()
         var style: ExchangeStyle? = null
+        var label: LangString? = null
+        var sourceAttachment: Pair<Int, Int>? = null
+        var targetAttachment: Pair<Int, Int>? = null
+        fun point(s: StartElement): Pair<Int, Int>? {
+            val px = attr(s, "x")?.toIntOrNull()
+            val py = attr(s, "y")?.toIntOrNull()
+            return if (px != null && py != null) px to py else null
+        }
 
         loop@ while (reader.hasNext()) {
             val ev = reader.nextEvent()
@@ -459,12 +551,13 @@ object ExchangeParser {
                 ev.isStartElement -> {
                     val s = ev.asStartElement()
                     when (s.name.localPart) {
-                        "bendpoint" -> {
-                            val bx = attr(s, "x")?.toIntOrNull()
-                            val by = attr(s, "y")?.toIntOrNull()
-                            if (bx != null && by != null) bendpoints.add(bx to by)
-                        }
+                        "bendpoint" -> point(s)?.let { bendpoints.add(it) }
                         "style" -> style = parseStyle(reader, s)
+                        // What the line says: its first label with text.
+                        "label" -> parseLangString(reader, s, "label").let { if (label == null && it.value.isNotEmpty()) label = it }
+                        // Its ends, where the file gives them: the first of each.
+                        "sourceAttachment" -> sourceAttachment = sourceAttachment ?: point(s)
+                        "targetAttachment" -> targetAttachment = targetAttachment ?: point(s)
                     }
                 }
                 ev.isEndElement -> {
@@ -479,7 +572,10 @@ object ExchangeParser {
             sourceNodeRef = sourceNodeRef,
             targetNodeRef = targetNodeRef,
             bendpoints = bendpoints,
-            style = style
+            style = style,
+            label = label,
+            sourceAttachment = sourceAttachment,
+            targetAttachment = targetAttachment,
         )
     }
 

@@ -2,6 +2,61 @@
 
 ## Unreleased
 
+### Changed — ArchiMate: every name in its language, the model's own texts, a line's label and its given ends
+
+What an Exchange file says in words reaches the graph as the file says it, and as la-gram's import of the same
+file writes it.
+
+- **A name and a documentation once for each language.** A file may give `<name>` and `<documentation>` once
+  for each language; the last was kept and the others dropped. Each is now a `skos:prefLabel` or a
+  `skos:definition` in its language, the first in each. A text with no `xml:lang` is still in
+  `--label-language`.
+- **A name that says nothing is no name.** `<name></name>`, as a file may write a relationship or an element
+  that has none, gave `skos:prefLabel ""@en`. It gives none now. Reconvert to drop the empty labels.
+- **The model's documentation and properties.** `<model>`'s own `<documentation>` is its `skos:definition`
+  and its own `<properties>` take the routes a concept's take, both in the model's graph beside its name.
+  Neither was read.
+- **A folder is named in its label's language**: `schema:name "Business"@en` where the file says
+  `<label xml:lang="en">`, plain text where it says no language, as before. A reader that matches a folder's
+  name as plain text needs the language, or `str()`.
+- **What a line says.** A connection with no `relationshipRef` keeps its first `<label>` as its
+  `skos:prefLabel`, as a note does.
+- **An end the file gives.** A connection's `<sourceAttachment>` and `<targetAttachment>` are its route's
+  first and last points, in place of the ends worked out (`LineEnds`). `--no-emit-line-ends` leaves them out
+  with the others.
+- **A `Label` that holds nodes is a group**, an `arch-vis:ContainerNode`: the format lets no `Label` hold
+  nodes, and core-vis nests nothing in a `LabelNode`. It was a `LabelNode` with nodes in it.
+- **A node's text is its first `<label>`**, where it was its last.
+
+### Changed — **breaking**, all converters: an identifier a source gives is a `dcterms:identifier`, and no longer a `skos:notation`
+
+What a source identifies a thing by is kept as a statement of its own, under one term, so that a file written
+from the graph identifies each thing as its source did without reading it out of an IRI. A `skos:notation` is
+left for a name a converter composes where its source identifies nothing.
+[ADR 0012](docs/architecture/decisions/0012-source-identifiers.md) has the reasons. No IRI moves.
+
+**What moves.** A reader that finds one of these by its `skos:notation` finds none: read
+`dcterms:identifier`. A reader of graphs converted before and after reads the identifier first, and the
+notation where there is none.
+
+| Converter | Now `dcterms:identifier`, was `skos:notation` | Still `skos:notation` |
+|---|---|---|
+| ArchiMate | an element's, a relationship's and a view's identifier; a node's and a connection's | the `--model-id`, on the model; a folder's path |
+| BPMN | under the option, an element's and a diagram's `id` (off by default: `bpmn:id`, as before) | none |
+| PlantUML | an element's id; a view's id | a relationship's composed name |
+| Structurizr | a view's `key`; a decision's `id` | the number the workspace gives an element or a relationship. The name its author wrote, `structurizr.dsl.identifier`, is the `dcterms:identifier`, as before |
+| Backstage | an entity's `metadata.name` | a relationship's composed name; the token of an individual minted for a well-known value |
+| LeanIX | a fact sheet's id; each id of a relation; a tag's id; a diagram's id | a stakeholder's key |
+
+- **`--emit-identifiers` replaces `--emit-skos-notation`**, in every converter that had it. It switches the
+  identifier on and off, and the composed name with it, as the option did before. `--emit-skos-notation` is
+  still accepted in this release, with `--no-emit-skos-notation`, and is removed in the one after.
+- **ArchiMate: the model keeps the identifier its file gives it** (`<model identifier="…">`) as its
+  `dcterms:identifier`. It was not read. `--model-id` names the model's IRI and is its `skos:notation`, as
+  before.
+- **ArchiMate: a folder keeps its own identifier**: the `identifier` of its `<item>`, where the file gives
+  one, is the folder's `dcterms:identifier`. It was not read. Its `skos:notation` is its path, as before.
+
 ## 1.3.0 — 2026-12-08
 
 ### GitHub publication

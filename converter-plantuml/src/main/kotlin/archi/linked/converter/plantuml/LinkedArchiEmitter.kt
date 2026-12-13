@@ -12,6 +12,7 @@ import archi.linked.converter.core.extension.ExtensionAssertionEmitter
 import org.eclipse.rdf4j.model.IRI
 import org.eclipse.rdf4j.model.Model
 import org.eclipse.rdf4j.model.util.ModelBuilder
+import org.eclipse.rdf4j.model.vocabulary.DCTERMS
 import org.eclipse.rdf4j.model.vocabulary.RDF
 import org.eclipse.rdf4j.model.vocabulary.SKOS
 
@@ -130,7 +131,8 @@ class LinkedArchiEmitter(
                 .add(vocab.inModel, modelIri)
                 .add(RDF.TYPE, domainTypeIri)
 
-            if (opts.emitSkosNotation) mb.namedGraph(gSemantic).subject(iri).add(SKOS.NOTATION, vf.createLiteral(elem.id))
+            // The id the diagram refers to the element by: the identifier its source gives it (ADR 0012).
+            if (opts.emitIdentifiers) mb.namedGraph(gSemantic).subject(iri).add(DCTERMS.IDENTIFIER, vf.createLiteral(elem.id))
             if (opts.emitSkosLabels)   mb.namedGraph(gSemantic).subject(iri).add(SKOS.PREF_LABEL, labelLiteral(elem.name, opts.labelLanguage))
 
             // `abstract class Foo` is the one keyword stating a fact UML models directly, and it was
@@ -196,8 +198,9 @@ class LinkedArchiEmitter(
             // truncated with a digest appended, because a segment composed from two endpoint ids and a
             // label would otherwise outgrow a 255-byte filename. That makes the id lossy, and this is
             // the way back from it to the arrow: `ClientApp__OrderService__create_order`, in full,
-            // however long the endpoints were.
-            if (opts.emitSkosNotation) mb.namedGraph(gSemantic).subject(iri).add(SKOS.NOTATION, vf.createLiteral(rel.notation))
+            // however long the endpoints were. A notation and not an identifier: PlantUML gives an arrow
+            // no identifier, and this name is composed here (ADR 0012).
+            if (opts.emitIdentifiers) mb.namedGraph(gSemantic).subject(iri).add(SKOS.NOTATION, vf.createLiteral(rel.notation))
             if (rel.label != null && opts.emitSkosLabels) mb.namedGraph(gSemantic).subject(iri).add(SKOS.PREF_LABEL, labelLiteral(rel.label, opts.labelLanguage))
 
             // A sequence arrow carries its sort in its syntax, and the parser already resolved it,
@@ -266,7 +269,7 @@ class LinkedArchiEmitter(
                     .add(vocab.inModel, modelIri)
                     .add(vocab.dctIsPartOf, modelIri)
 
-                if (opts.emitSkosNotation) mb.namedGraph(gSemantic).subject(viewIri).add(SKOS.NOTATION, vf.createLiteral(view.id))
+                if (opts.emitIdentifiers) mb.namedGraph(gSemantic).subject(viewIri).add(DCTERMS.IDENTIFIER, vf.createLiteral(view.id))
                 // The index title first, then the diagram's own, then the id as a last resort —
                 // the same "index wins, notation fills the gap" rule identity follows. Resolved
                 // even when labels are switched off, so the diagnostic does not depend on a flag

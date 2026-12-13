@@ -154,8 +154,9 @@ class ConvertCommand : Runnable {
         description = ["BCP-47 language tag for skos:prefLabel literals (default: \${DEFAULT-VALUE})."])
     var labelLanguage: String = "en"
 
-    @Option(names = ["--emit-skos-notation"], defaultValue = "true", negatable = true, fallbackValue = "true")
-    var emitSkosNotation: Boolean = true
+    @Option(names = ["--emit-identifiers", "--emit-skos-notation"], defaultValue = "true", negatable = true, fallbackValue = "true",
+        description = ["Write the identifier a source gives a thing as dcterms:identifier, and the name composed for a thing it gives none as skos:notation. --emit-skos-notation, this option's name up to 1.3.0, is still accepted."])
+    var emitIdentifiers: Boolean = true
 
     @Option(
         names = ["--source-map"],
@@ -268,7 +269,7 @@ class ConvertCommand : Runnable {
             val opts = ConversionOptions(
                 inputFile = input, baseIri = baseIri, modelId = mid,
                 typeMapping = typeMapping, emitDirectRelTriples = emitDirectRelTriples,
-                emitSkosLabels = emitSkosLabels, emitSkosNotation = emitSkosNotation,
+                emitSkosLabels = emitSkosLabels, emitIdentifiers = emitIdentifiers,
                 labelLanguage = labelLanguage,
                 metadata = meta,
                 emitExtensionData = emitExtensionData,

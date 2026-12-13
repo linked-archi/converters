@@ -7,6 +7,7 @@ import org.eclipse.rdf4j.model.Literal
 import org.eclipse.rdf4j.model.Model
 import org.eclipse.rdf4j.model.Resource
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory
+import org.eclipse.rdf4j.model.vocabulary.DCTERMS
 import org.eclipse.rdf4j.model.vocabulary.RDF
 import org.eclipse.rdf4j.model.vocabulary.SKOS
 import org.eclipse.rdf4j.model.vocabulary.XSD
@@ -377,7 +378,9 @@ class LeanIxConverterTest {
         val model = convert()
         val payments = element(app1)
 
-        assertTrue(model.contains(payments, SKOS.NOTATION, vf.createLiteral(app1)))
+        // The fact sheet's id is the identifier its source gives it, said once (ADR 0012).
+        assertTrue(model.contains(payments, DCTERMS.IDENTIFIER, vf.createLiteral(app1)))
+        assertTrue(model.filter(payments, SKOS.NOTATION, null).isEmpty(), "an id is not a notation beside its identifier")
         assertTrue(model.contains(payments, SKOS.PREF_LABEL, vf.createLiteral("Payments Gateway", "en")))
         assertTrue(
             model.contains(payments, SKOS.ALT_LABEL, vf.createLiteral("payments-gateway", "en")),
@@ -675,7 +678,8 @@ class LeanIxConverterTest {
         } as Resource
         assertTrue(model.contains(cloud, RDF.TYPE, lmm("Tag")))
         assertTrue(model.contains(cloud, lmm("tagGroup"), vf.createLiteral("Hosting")))
-        assertTrue(model.contains(cloud, SKOS.NOTATION, vf.createLiteral("t-cloud")))
+        assertTrue(model.contains(cloud, DCTERMS.IDENTIFIER, vf.createLiteral("t-cloud")))
+        assertTrue(model.filter(cloud, SKOS.NOTATION, null).isEmpty())
         // Each node named under its fact sheet, not a blank node, so a re-conversion or a merge
         // recognises it: a tag by its id, a subscription by its subscriber and type.
         assertTrue(

@@ -299,7 +299,7 @@ ontology:
 ```turtle
 <…/decision/1> a ad:Decision, arch:Element, arch:ModelConcept ;
     skos:prefLabel "Use a micro-frontend for the offer UI"@en ;
-    skos:notation "1" ;
+    dct:identifier "1" ;
     ad:decisionState ad:Superseded ;
     ad:supersededBy <…/decision/3> ;
     ad:relatedConcept <…/element/2> ;
@@ -396,7 +396,7 @@ makes reading the description worth doing.
 | DSL | JSON | RDF | Controlled by |
 |-----|------|-----|---------------|
 | name | `name` | `skos:prefLabel` | `--emit-skos-labels`, `--label-language` |
-| (export id) | `id` | `skos:notation` | `--emit-skos-notation` |
+| (export id) | `id` | `skos:notation`: the number the workspace gives an element or a relationship, which an export assigns anew. The name an author wrote, [`structurizr.dsl.identifier`](#properties), is the `dct:identifier` ([ADR 0012](../architecture/decisions/0012-source-identifiers.md)) | `--emit-identifiers` |
 | `description` on an element | `description` | `skos:definition` | — |
 | `description` on a relationship | `description` | `skos:prefLabel` — a relationship's description *is* its label | `--emit-skos-labels` |
 | `technology` | `technology` | `c4:technology` | — |
@@ -447,7 +447,7 @@ own name for the level is "deployment", not "deployment diagram".
 
 | DSL | JSON | RDF |
 |-----|------|-----|
-| `key` | `key` | `skos:notation`, and the view's IRI segment |
+| `key` | `key` | `dct:identifier`, and the view's IRI segment |
 | `title` | `title`, falling back to `description` | `skos:prefLabel` |
 | `include` (elements) | `elements[].id` | `archvis:ArchNode` — `archvis:view`, `archvis:archElement` |
 | `include` (relationships) | `relationships[].id` | `archvis:Link` — `archvis:archRelationship`, `archvis:source`, `archvis:target` |
@@ -574,7 +574,7 @@ java -jar structurizr2linkedarchi.jar convert \
 | `--[no-]emit-direct-rel-triples` | `true` | Emit `{src} c4:uses {tgt}` shortcuts, each bridged back to its relationship with `rdf:reifies`. The qualified predicate is emitted either way |
 | `--emit-skos-labels` | `true` | Emit `skos:prefLabel` |
 | `--label-language` | `en` | BCP-47 tag for `skos:prefLabel` literals |
-| `--emit-skos-notation` | `true` | Emit `skos:notation` |
+| `--emit-identifiers` | `true` | Write a view's key and a decision's id as `dct:identifier`, and an element's and a relationship's number as `skos:notation`. `--emit-skos-notation`, its name up to 1.3.0, is still accepted in this release |
 | `--ns-vocab` | none | Base IRI for `properties` keys with no published term. Without it they still arrive, as `schema:additionalProperty` pairs rather than predicates |
 | `--ns-global-id` | none | Base IRI for the cross-model graph, resolving a property keyed `@id` into `owl:sameAs` |
 | `--iri-from-dsl-identifier` | `false` | Mint element IRIs from `structurizr.dsl.identifier`. Stable across re-exports, but **moves every affected IRI** — an [identity change](../architecture/decisions/0003-identity-change.md), so re-convert rather than flipping it on a published graph |

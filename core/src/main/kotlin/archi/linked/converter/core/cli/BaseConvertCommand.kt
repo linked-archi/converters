@@ -50,9 +50,10 @@ abstract class BaseConvertCommand : Runnable {
         defaultValue = "true", negatable = true, fallbackValue = "true")
     var emitSkosLabels: Boolean = true
 
-    @Option(names = ["--emit-skos-notation"], description = ["Emit skos:notation for IDs."],
+    @Option(names = ["--emit-identifiers", "--emit-skos-notation"],
+        description = ["Write the identifier a source gives a thing as dcterms:identifier, and the name composed for a thing it gives none as skos:notation. --emit-skos-notation, this option's name up to 1.3.0, is still accepted."],
         defaultValue = "true", negatable = true, fallbackValue = "true")
-    var emitSkosNotation: Boolean = true
+    var emitIdentifiers: Boolean = true
 
     @Option(names = ["--emit-direct-rel-triples"],
         description = ["Emit {src} {pred} {tgt} shortcut triples (default). --no-emit-direct-rel-triples leaves them out."],

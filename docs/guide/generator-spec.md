@@ -64,7 +64,7 @@ semantic graph is split one per input, and the depth under `graph/` is therefore
     <.../element/UserTask_1> a arch:Element, arch:ModelConcept, bpmn:UserTask ;
         arch:inModel <.../bpmn/demo/model> ;
         skos:prefLabel "Validate Order"@en ;
-        skos:notation "UserTask_1" ;
+        dct:identifier "UserTask_1" ;
         skos:definition "Validates the incoming order against business rules." .
 
     # ── Relationships ──
@@ -72,14 +72,14 @@ semantic graph is split one per input, and the depth under `graph/` is therefore
         arch:inModel <.../bpmn/demo/model> ;
         arch:source <.../element/Start_1> ;
         arch:target <.../element/UserTask_1> ;
-        skos:notation "Flow_1" ;
+        dct:identifier "Flow_1" ;
         skos:prefLabel "triggers"@en .
 
     # ── Diagrams/Views ──
     <.../view/order-process> a arch:View, arch:Diagram, arch:ModelConcept ;
         arch:inModel <.../bpmn/demo/model> ;
         skos:prefLabel "Order Process"@en ;
-        skos:notation "order-process" ;
+        dct:identifier "order-process" ;
         schema:image <https://example.org/svg/order-process.svg> .
 }
 ```
@@ -252,11 +252,15 @@ PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 PREFIX schema: <https://schema.org/>
 PREFIX dct: <http://purl.org/dc/terms/>
 
-SELECT ?diagram ?label ?notation ?image ?description ?modified
+SELECT ?diagram ?label ?id ?image ?description ?modified
 WHERE {
     ?diagram a arch:Diagram .
     OPTIONAL { ?diagram skos:prefLabel ?label }
-    OPTIONAL { ?diagram skos:notation ?notation }
+    # The identifier its source gives it; a graph converted by release 1.3.0 or before
+    # holds that as a skos:notation.
+    OPTIONAL { ?diagram dct:identifier ?given }
+    OPTIONAL { ?diagram skos:notation ?noted }
+    BIND(COALESCE(?given, ?noted) AS ?id)
     OPTIONAL { ?diagram schema:image ?image }
     OPTIONAL { ?diagram skos:definition ?description }
     OPTIONAL { ?diagram dct:modified ?modified }
@@ -612,7 +616,8 @@ The generator never needs to know which notation produced the data. It uses only
 | `a arch:QualifiedRelationship` | Identifies relationships |
 | `a arch:Folder` | Builds sidebar navigation |
 | `skos:prefLabel` | Display names everywhere |
-| `skos:notation` | IDs for URLs and file names |
+| `dct:identifier` | The identifier a source gives a thing: IDs for URLs and file names |
+| `skos:notation` | The name composed for a relationship its source does not identify, and the identifier in a graph converted by release 1.3.0 or before ([ADR 0012](../architecture/decisions/0012-source-identifiers.md)) |
 | `skos:definition` | Descriptions |
 | `schema:image` | Pre-rendered SVG link |
 | `archvis:ArchNode` / `archvis:Link` | Diagram geometry |

@@ -42,8 +42,8 @@ Feature: A relationship can be reached, and says which predicate it stands for
     predicate is the informative one.
     When I convert "factsheets.json" with "--model-id acme"
     Then the run succeeds
-    And the relationship noted "r1" has "rdf:type" "https://meta.linked.archi/leanix/onto#Uses"
-    And "leanix/acme/element/app-1" links to the relationship noted "r1" via "lmm:qualifiedUses"
+    And the relationship identified "r1" has "rdf:type" "https://meta.linked.archi/leanix/onto#Uses"
+    And "leanix/acme/element/app-1" links to the relationship identified "r1" via "lmm:qualifiedUses"
     And every relationship is reachable from its source
 
   Scenario: The bridge is a real triple term hanging off the relationship
@@ -65,10 +65,10 @@ Feature: A relationship can be reached, and says which predicate it stands for
       """
     When I convert "factsheets.json" with "--model-id acme --type-mapping retype.yml"
     Then the run succeeds
-    And the relationship noted "r1" has "rdf:type" "https://meta.linked.archi/archimate3/onto#Serving"
-    And the relationship noted "r1" is not an "https://meta.linked.archi/leanix/onto#Uses"
-    And "leanix/acme/element/app-1" links to the relationship noted "r1" via "arch:hasQualifiedRelationship"
-    And "leanix/acme/element/app-1" does not link to the relationship noted "r1" via "lmm:qualifiedUses"
+    And the relationship identified "r1" has "rdf:type" "https://meta.linked.archi/archimate3/onto#Serving"
+    And the relationship identified "r1" is not an "https://meta.linked.archi/leanix/onto#Uses"
+    And "leanix/acme/element/app-1" links to the relationship identified "r1" via "arch:hasQualifiedRelationship"
+    And "leanix/acme/element/app-1" does not link to the relationship identified "r1" via "lmm:qualifiedUses"
     And every relationship is reachable from its source
     And the output mentions "qualifiedPredicates:"
 
@@ -83,8 +83,8 @@ Feature: A relationship can be reached, and says which predicate it stands for
       """
     When I convert "factsheets.json" with "--model-id acme --type-mapping retype.yml"
     Then the run succeeds
-    And "leanix/acme/element/app-1" links to the relationship noted "r1" via "am:qualifiedServing"
-    And "leanix/acme/element/app-1" does not link to the relationship noted "r1" via "arch:hasQualifiedRelationship"
+    And "leanix/acme/element/app-1" links to the relationship identified "r1" via "am:qualifiedServing"
+    And "leanix/acme/element/app-1" does not link to the relationship identified "r1" via "arch:hasQualifiedRelationship"
     And every relationship is reachable from its source
     And the output does not mention "qualifiedPredicates:"
 
@@ -134,6 +134,6 @@ Feature: A relationship can be reached, and says which predicate it stands for
       """
     When I convert "factsheets.json" with "--model-id acme --type-mapping retype.yml"
     Then the run succeeds
-    And the relationship noted "r1" has "rdf:type" "https://meta.linked.archi/archimate3/onto#Serving"
-    And "leanix/acme/element/app-1" links to the relationship noted "r1" via "am:qualifiedServing"
+    And the relationship identified "r1" has "rdf:type" "https://meta.linked.archi/archimate3/onto#Serving"
+    And "leanix/acme/element/app-1" links to the relationship identified "r1" via "am:qualifiedServing"
     And every relationship is reachable from its source

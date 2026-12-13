@@ -3,6 +3,7 @@ package archi.linked.converter.leanix
 import org.eclipse.rdf4j.model.IRI
 import org.eclipse.rdf4j.model.Model
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory
+import org.eclipse.rdf4j.model.vocabulary.DCTERMS
 import org.eclipse.rdf4j.model.vocabulary.RDF
 import org.eclipse.rdf4j.model.vocabulary.SKOS
 import java.io.File
@@ -148,7 +149,8 @@ class DiagramViewTest {
         assertTrue(
             model.contains(viewIri, SKOS.PREF_LABEL, vf.createLiteral("Payments landscape", "en")),
         )
-        assertTrue(model.contains(viewIri, SKOS.NOTATION, vf.createLiteral(diagramId)))
+        assertTrue(model.contains(viewIri, DCTERMS.IDENTIFIER, vf.createLiteral(diagramId)))
+        assertTrue(model.filter(viewIri, SKOS.NOTATION, null).isEmpty(), "a diagram's id is said once")
         assertTrue(
             model.contains(viewIri, SKOS.DEFINITION, vf.createLiteral("How payments hang together.")),
         )

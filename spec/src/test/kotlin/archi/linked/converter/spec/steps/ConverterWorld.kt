@@ -6,6 +6,7 @@ import org.eclipse.rdf4j.model.Statement
 import org.eclipse.rdf4j.model.impl.LinkedHashModel
 import org.eclipse.rdf4j.model.vocabulary.PROV
 import org.eclipse.rdf4j.model.vocabulary.RDF
+import org.eclipse.rdf4j.model.vocabulary.DCTERMS
 import org.eclipse.rdf4j.model.vocabulary.SKOS
 import org.eclipse.rdf4j.rio.RDFFormat
 import org.eclipse.rdf4j.rio.Rio
@@ -183,18 +184,31 @@ class ConverterWorld {
      *
      * Fails if the notation matches nothing, or more than one thing.
      */
-    fun relationshipNoted(notation: String): IRI {
-        val matches = graph.filter(null, SKOS.NOTATION, null)
-            .filter { it.`object`.stringValue() == notation }
+    fun relationshipNoted(notation: String): IRI = relationshipSaying(SKOS.NOTATION, "skos:notation", notation)
+
+    /**
+     * The relationship whose `dcterms:identifier` is [identifier].
+     *
+     * For a source that identifies its relationships itself — a LeanIX relation has an id — where
+     * [relationshipNoted] is for one that does not, and gets a composed name. The identifier is what
+     * the source gives; the notation is what a converter composes (ADR 0012).
+     *
+     * Fails if the identifier matches nothing, or more than one thing.
+     */
+    fun relationshipIdentified(identifier: String): IRI = relationshipSaying(DCTERMS.IDENTIFIER, "dcterms:identifier", identifier)
+
+    private fun relationshipSaying(predicate: IRI, term: String, value: String): IRI {
+        val matches = graph.filter(null, predicate, null)
+            .filter { it.`object`.stringValue() == value }
             .map { it.subject }
             .filterIsInstance<IRI>()
             .filter { it.stringValue().contains("/relationship/") }
             .distinct()
         require(matches.size == 1) {
-            val available = graph.filter(null, SKOS.NOTATION, null)
+            val available = graph.filter(null, predicate, null)
                 .filter { (it.subject as? IRI)?.stringValue()?.contains("/relationship/") == true }
                 .map { it.`object`.stringValue() }.sorted()
-            "Expected exactly one relationship with skos:notation '$notation', found ${matches.size}. " +
+            "Expected exactly one relationship with $term '$value', found ${matches.size}. " +
                 "Available: $available"
         }
         return matches.single()

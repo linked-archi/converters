@@ -3,15 +3,16 @@ package archi.linked.converter.archimate.rdf
 /**
  * Where a connection of an Exchange file meets its two nodes.
  *
- * An Exchange file gives a connection's bendpoints, never its ends: the tool that wrote the file places them
- * when it draws. Archi, which writes most of these files, places them by default so that a line leaves its node
- * straight across, or straight up or down, wherever its neighbouring point allows. Neither its own file nor the
- * Exchange file records that it does. A reader that aims each end at the node's centre draws most of those lines
- * slanted.
+ * An Exchange file gives a connection's bendpoints. Its ends it may give (`<sourceAttachment>`, `<targetAttachment>`);
+ * where it gives none, the tool that wrote the file places them when it draws. Archi, which writes most of these
+ * files, places them by default so that a line leaves its node straight across, or straight up or down, wherever
+ * its neighbouring point allows. Neither its own file nor the Exchange file records that it does. A reader that
+ * aims each end at the node's centre draws most of those lines slanted.
  *
  * So the converter places the ends once, by the same rule, and writes them as the route's first and last points
- * (`--emit-line-ends`). core-vis reads a route's first and last points as its ends, so every reader draws the line
- * as it was drawn. The ends lie on the nodes' bounds, as the file's coordinates do.
+ * (`--emit-line-ends`); an end the file gives is written as given. core-vis reads a route's first and last points as
+ * its ends, so every reader draws the line as it was drawn. The ends worked out lie on the nodes' bounds, as the
+ * file's coordinates do.
  *
  * la-gram's import of an Exchange file applies the same rule (`src/import-export/line-ends.ts`), so a file imported
  * there and the same file converted here hold the same routes.
@@ -87,9 +88,13 @@ object LineEnds {
         return Ends(endOnBounds(source, reference), endOnBounds(target, reference))
     }
 
-    /** The route to write: the ends, where there are any, around the bendpoints. */
-    fun route(source: Box?, target: Box?, bends: List<Point>): List<Point> {
-        val (start, end) = lineEnds(source, target, bends)
-        return listOfNotNull(start) + bends + listOfNotNull(end)
+    /**
+     * The route to write: the ends, where there are any, around the bendpoints. An end the file gives ([given]: a
+     * connection's `<sourceAttachment>` or `<targetAttachment>`) is that end, as given; another is worked out as
+     * [lineEnds] works it out.
+     */
+    fun route(source: Box?, target: Box?, bends: List<Point>, given: Ends = Ends(null, null)): List<Point> {
+        val worked = lineEnds(source, target, bends)
+        return listOfNotNull(given.start ?: worked.start) + bends + listOfNotNull(given.end ?: worked.end)
     }
 }

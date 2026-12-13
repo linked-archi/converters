@@ -90,6 +90,7 @@ nav:
       - 0009 A Lifeline Is Not the Thing It Represents: architecture/decisions/0009-lifelines-and-what-they-represent.md
       - 0010 What Names a PlantUML Element: architecture/decisions/0010-plantuml-element-identity.md
       - 0011 Which Reality a Diagram Describes: architecture/decisions/0011-architecture-state.md
+      - 0012 An Identifier a Source Gives: architecture/decisions/0012-source-identifiers.md
   - Converters:
     - ArchiMate: converters/archimate.md
 

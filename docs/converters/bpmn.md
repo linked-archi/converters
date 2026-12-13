@@ -225,14 +225,14 @@ into a file it converted with that element's IRI. A link into a file it did not 
 #### Joining outputs converted separately
 
 The link carries what a join needs: the other file's namespace and the element's id. The other file's
-output records its namespace on its `definitions`, and each element's id as `bpmn:id` (or `skos:notation`
-under `--emit-skos-notation`). Load both outputs into one store and this update replaces the links:
+output records its namespace on its `definitions`, and each element's id as `bpmn:id` (or `dct:identifier`
+under `--emit-identifiers`). Load both outputs into one store and this update replaces the links:
 
 ```sparql
 PREFIX arch:  <https://meta.linked.archi/core#>
 PREFIX bpmn:  <https://meta.linked.archi/bpmn/onto#>
 PREFIX infra: <https://meta.linked.archi/bpmn/infra#>
-PREFIX skos:  <http://www.w3.org/2004/02/skos/core#>
+PREFIX dct:   <http://purl.org/dc/terms/>
 
 # Replace each link {namespace}#{id} with the element of that id in the file whose
 # definitions declare that namespace.
@@ -242,7 +242,7 @@ WHERE {
   GRAPH ?file {
     ?definitions infra:targetNamespace ?ns .
     ?element a arch:ModelConcept ;
-             bpmn:id|skos:notation ?id .
+             bpmn:id|dct:identifier ?id .
   }
   BIND(IRI(CONCAT(STR(?ns), IF(REGEX(STR(?ns), "[#/]$"), "", "#"), STR(?id))) AS ?link)
   GRAPH ?g { ?s ?p ?link }
@@ -356,7 +356,7 @@ java -jar bpmn2linkedarchi.jar convert \
 | `--type-mapping` | none | YAML type overrides (use for BPMN Lite) |
 | `--[no-]emit-skos-labels` | `true` | Mirror `bpmn:name` to a language-tagged `skos:prefLabel`, the canonical Linked.Archi label required by `bpmnsh:RequiredNameShape`. `bpmn:name` is **kept either way** — the label is added, never moved. `--no-emit-skos-labels` leaves the output without labels, which does not conform to the published BPMN shapes |
 | `--label-language` | `en` | BCP-47 tag for `skos:prefLabel` literals |
-| `--emit-skos-notation` | `false` | Replace `bpmn:id` → `skos:notation` |
+| `--emit-identifiers` | `false` | Write an element's and a diagram's `id` as `dct:identifier` in place of `bpmn:id` ([ADR 0012](../architecture/decisions/0012-source-identifiers.md)). Releases up to 1.3.0 wrote `skos:notation` under this option, then named `--emit-skos-notation`; that name is still accepted in this release |
 | `--[no-]emit-direct-rel-triples` | `true` | Emit `{src} {pred} {tgt}` shortcuts, each bridged back to its flow resource with `rdf:reifies`. The predicate is the one the BPMN ontology publishes for the connector (`bpmn:sequenceFlow`, `bpmn:messageFlow`, `bpmn:association`, `bpmn:conversationLink`, `bpmn:dataAssociation`), unless `predicates:` in a `--type-mapping` declares another. A type that reaches none — a BPMN `Relationship`, a flow retyped to another vocabulary without its predicate — gets no shortcut, reported when the flag is named, not when it is only the default |
 | `--emit-bpmn-source-target` | `false` | Also emit `bpmn:sourceRef`/`bpmn:targetRef` |
 | `--emit-extension-data` | `false` | Map foreign children of `bpmn:extensionElements` onto the elements they annotate, taking each child's own qualified name as the predicate. See [Extension data](#extension-data) |

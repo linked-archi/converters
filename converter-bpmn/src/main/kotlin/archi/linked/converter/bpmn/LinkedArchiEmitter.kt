@@ -17,6 +17,7 @@ import org.eclipse.rdf4j.model.Value
 import org.eclipse.rdf4j.model.ValueFactory
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory
 import org.eclipse.rdf4j.model.util.ModelBuilder
+import org.eclipse.rdf4j.model.vocabulary.DCTERMS
 import org.eclipse.rdf4j.model.vocabulary.OWL
 import org.eclipse.rdf4j.model.vocabulary.PROV
 import org.eclipse.rdf4j.model.vocabulary.RDF
@@ -435,9 +436,10 @@ class LinkedArchiEmitter(
                 when {
                     stmt.predicate == RDF.TYPE && mappedType != null ->
                         mb.namedGraph(gSemantic).subject(mappedSubj).add(RDF.TYPE, mappedType)
-                    stmt.predicate == bpmnId && opts.emitSkosNotation ->
-                        mb.namedGraph(gSemantic).subject(mappedSubj).add(SKOS.NOTATION, obj)
-                    stmt.predicate == bpmnId && !opts.emitSkosNotation ->
+                    // The file's own id for the element, said in the shared term in place of bpmn:id (ADR 0012).
+                    stmt.predicate == bpmnId && opts.emitIdentifiers ->
+                        mb.namedGraph(gSemantic).subject(mappedSubj).add(DCTERMS.IDENTIFIER, obj)
+                    stmt.predicate == bpmnId && !opts.emitIdentifiers ->
                         mb.namedGraph(gSemantic).subject(mappedSubj).add(stmt.predicate, obj)
                     // Both predicates, per the CONVERTER CONTRACT published on bpmn:name: the
                     // source attribute verbatim, and a language-tagged skos:prefLabel mirroring
@@ -625,8 +627,8 @@ class LinkedArchiEmitter(
                         return@forEach
                     val pred = stmt.predicate
                     when (pred.localName) {
-                        "id" -> if (opts.emitSkosNotation)
-                            mb.namedGraph(gAttrs).subject(mappedSubj).add(SKOS.NOTATION, remap(stmt.`object`))
+                        "id" -> if (opts.emitIdentifiers)
+                            mb.namedGraph(gAttrs).subject(mappedSubj).add(DCTERMS.IDENTIFIER, remap(stmt.`object`))
                         else
                             mb.namedGraph(gAttrs).subject(mappedSubj).add(pred, remap(stmt.`object`))
                         // Both, for the same reason as the semantic graph above.

@@ -12,6 +12,7 @@ import archi.linked.converter.core.extension.ExtensionAssertionEmitter
 import org.eclipse.rdf4j.model.IRI
 import org.eclipse.rdf4j.model.Model
 import org.eclipse.rdf4j.model.util.ModelBuilder
+import org.eclipse.rdf4j.model.vocabulary.DCTERMS
 import org.eclipse.rdf4j.model.vocabulary.RDF
 import org.eclipse.rdf4j.model.vocabulary.SKOS
 import org.eclipse.rdf4j.model.vocabulary.XSD
@@ -228,7 +229,7 @@ class LinkedArchiEmitter(
             }
             // The fact sheet id, not the name: the id is what the IRI was minted from and what a reader
             // needs to find the record in the workspace.
-            if (opts.emitSkosNotation) mb.add(iri, SKOS.NOTATION, vf.createLiteral(sheet.id))
+            if (opts.emitIdentifiers) mb.add(iri, DCTERMS.IDENTIFIER, vf.createLiteral(sheet.id))
             sheet.description?.let { mb.add(iri, SKOS.DEFINITION, vf.createLiteral(it)) }
 
             // The workspace's own type token, kept whether or not the ontology has a class for it.
@@ -306,8 +307,9 @@ class LinkedArchiEmitter(
             // canonical name, which may be a published class name the workspace never uses.
             relation.declaredTypes.forEach { mb.add(relIri, DCT_TYPE, vf.createLiteral(it)) }
 
-            if (opts.emitSkosNotation) {
-                relation.leanixIds.forEach { mb.add(relIri, SKOS.NOTATION, vf.createLiteral(it)) }
+            // Each id the workspace gave an edge this resource stands for: the source's identifiers (ADR 0012).
+            if (opts.emitIdentifiers) {
+                relation.leanixIds.forEach { mb.add(relIri, DCTERMS.IDENTIFIER, vf.createLiteral(it)) }
             }
             relation.description?.let { mb.add(relIri, SKOS.DEFINITION, vf.createLiteral(it)) }
             // schema:validFrom / schema:validThrough say exactly what LeanIX's activeFrom / activeUntil
@@ -726,7 +728,7 @@ class LinkedArchiEmitter(
             tag.group?.let {
                 mb.add(node, vf.createIRI(LMM_NS, LeanIxVocabulary.TAG_GROUP), vf.createLiteral(it))
             }
-            tag.id?.let { mb.add(node, SKOS.NOTATION, vf.createLiteral(it)) }
+            tag.id?.let { mb.add(node, DCTERMS.IDENTIFIER, vf.createLiteral(it)) }
         }
 
         // ── subscriptions ──
@@ -876,7 +878,7 @@ class LinkedArchiEmitter(
                 val label = entry?.title ?: diagram.name
                 label?.let { mb.add(viewIri, SKOS.PREF_LABEL, labelLiteral(it, opts.labelLanguage)) }
             }
-            if (opts.emitSkosNotation) mb.add(viewIri, SKOS.NOTATION, vf.createLiteral(diagram.id))
+            if (opts.emitIdentifiers) mb.add(viewIri, DCTERMS.IDENTIFIER, vf.createLiteral(diagram.id))
             diagram.description?.let { mb.add(viewIri, SKOS.DEFINITION, vf.createLiteral(it)) }
             // Which editor drew it, kept verbatim as the workspace's own token — the same treatment a
             // fact sheet's type gets, and for the same reason: no published term claims it.
@@ -1031,6 +1033,7 @@ class LinkedArchiEmitter(
             byEmail[key] = iri
             mb.add(iri, RDF.TYPE, vocab.stakeholder)
             mb.add(iri, SKOS.PREF_LABEL, labelLiteral(email, labelLanguage))
+            // A notation and not an identifier: the key is made here, from the address (ADR 0012).
             mb.add(iri, SKOS.NOTATION, vf.createLiteral(key))
             mb.add(iri, SCHEMA_EMAIL, vf.createLiteral(email))
             return iri

@@ -79,7 +79,9 @@ class ConvertCommand : Runnable {
     @Option(names = ["--label-language"], defaultValue = "en",
         description = ["BCP-47 language tag for skos:prefLabel literals (default: \${DEFAULT-VALUE})."])
     var labelLanguage: String = "en"
-    @Option(names = ["--emit-skos-notation"], defaultValue = "false") var emitSkosNotation: Boolean = false
+    @Option(names = ["--emit-identifiers", "--emit-skos-notation"], defaultValue = "false",
+        description = ["Write an element's bpmn:id as dcterms:identifier in place of bpmn:id. --emit-skos-notation, this option's name up to 1.3.0, is still accepted."])
+    var emitIdentifiers: Boolean = false
     @Option(names = ["--emit-bpmn-source-target"], defaultValue = "false") var emitBpmnSourceTarget: Boolean = false
     @Option(names = ["--emit-raw-di-geometry"], defaultValue = "false") var emitRawDiGeometry: Boolean = false
     @Option(names = ["--dual-typing"], defaultValue = "true", negatable = true, fallbackValue = "true")
@@ -270,7 +272,7 @@ class ConvertCommand : Runnable {
                         .hasMatchedOption("--emit-direct-rel-triples"),
                     emitOntologyImports = emitOntologyImports, emitSkosLabels = emitSkosLabels,
                     labelLanguage = labelLanguage,
-                    emitSkosNotation = emitSkosNotation, emitBpmnSourceTarget = emitBpmnSourceTarget,
+                    emitIdentifiers = emitIdentifiers, emitBpmnSourceTarget = emitBpmnSourceTarget,
                     emitRawDiGeometry = emitRawDiGeometry, dualTyping = dualTyping,
                     emitExtensionData = emitExtensionData,
                     nsGlobalId = nsGlobalId?.ensureHashOrSlash(),

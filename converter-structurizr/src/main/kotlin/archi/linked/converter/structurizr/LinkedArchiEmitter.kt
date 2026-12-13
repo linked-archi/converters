@@ -4,6 +4,7 @@ import archi.linked.converter.core.*
 import org.eclipse.rdf4j.model.IRI
 import org.eclipse.rdf4j.model.Model
 import org.eclipse.rdf4j.model.util.ModelBuilder
+import org.eclipse.rdf4j.model.vocabulary.DCTERMS
 import org.eclipse.rdf4j.model.vocabulary.OWL
 import org.eclipse.rdf4j.model.vocabulary.PROV
 import org.eclipse.rdf4j.model.vocabulary.RDF
@@ -260,7 +261,10 @@ class LinkedArchiEmitter(
             }
 
             if (opts.emitSkosLabels) mb.namedGraph(gSemantic).subject(iri).add(SKOS.PREF_LABEL, labelLiteral(elem.name, opts.labelLanguage))
-            if (opts.emitSkosNotation) mb.namedGraph(gSemantic).subject(iri).add(SKOS.NOTATION, vf.createLiteral(elem.id))
+            // The number the workspace gives the element, which an export assigns anew. A notation and not an
+            // identifier: the name its author wrote, `structurizr.dsl.identifier`, is the `dcterms:identifier`
+            // where a workspace has one, and two values under one term could not be told apart (ADR 0012).
+            if (opts.emitIdentifiers) mb.namedGraph(gSemantic).subject(iri).add(SKOS.NOTATION, vf.createLiteral(elem.id))
             if (elem.description != null) mb.namedGraph(gSemantic).subject(iri).add(SKOS.DEFINITION, vf.createLiteral(elem.description))
             if (elem.technology != null) mb.namedGraph(gSemantic).subject(iri).add(terms.technology, vf.createLiteral(elem.technology))
             for (tag in authoredTags(elem.tags)) {
@@ -334,7 +338,8 @@ class LinkedArchiEmitter(
                 .add(vocab.source, srcIri)
                 .add(vocab.target, tgtIri)
 
-            if (opts.emitSkosNotation) mb.namedGraph(gSemantic).subject(iri).add(SKOS.NOTATION, vf.createLiteral(rel.id))
+            // The workspace's number for the relationship: a notation, as an element's is (ADR 0012).
+            if (opts.emitIdentifiers) mb.namedGraph(gSemantic).subject(iri).add(SKOS.NOTATION, vf.createLiteral(rel.id))
             if (rel.description != null && opts.emitSkosLabels) mb.namedGraph(gSemantic).subject(iri).add(SKOS.PREF_LABEL, labelLiteral(rel.description, opts.labelLanguage))
             if (rel.technology != null) mb.namedGraph(gSemantic).subject(iri).add(terms.technology, vf.createLiteral(rel.technology))
             for (tag in authoredTags(rel.tags)) {
@@ -409,7 +414,8 @@ class LinkedArchiEmitter(
                 if (view.title != null && opts.emitSkosLabels) {
                     mb.namedGraph(gSemantic).subject(viewIri).add(SKOS.PREF_LABEL, labelLiteral(view.title, opts.labelLanguage))
                 }
-                if (opts.emitSkosNotation) mb.namedGraph(gSemantic).subject(viewIri).add(SKOS.NOTATION, vf.createLiteral(view.id))
+                // The view's key, which its author writes or the workspace derives: its identifier (ADR 0012).
+                if (opts.emitIdentifiers) mb.namedGraph(gSemantic).subject(viewIri).add(DCTERMS.IDENTIFIER, vf.createLiteral(view.id))
                 emitProperties(mb, gSemantic, terms, viewIri, view.properties, opts)
                 emitFolderMember(mb, gModel, vocab, folders.views, viewIri)
 
@@ -801,8 +807,8 @@ class LinkedArchiEmitter(
                 mb.namedGraph(graph).subject(iri)
                     .add(SKOS.PREF_LABEL, labelLiteral(label, opts.labelLanguage))
             }
-            if (opts.emitSkosNotation) {
-                mb.namedGraph(graph).subject(iri).add(SKOS.NOTATION, vf.createLiteral(decision.id))
+            if (opts.emitIdentifiers) {
+                mb.namedGraph(graph).subject(iri).add(DCTERMS.IDENTIFIER, vf.createLiteral(decision.id))
             }
 
             // The ADR body as the rationale document it is, not as a string on the decision.

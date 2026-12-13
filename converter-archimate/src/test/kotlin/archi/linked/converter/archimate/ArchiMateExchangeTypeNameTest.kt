@@ -66,7 +66,7 @@ ${relationships.joinToString("\n") { (id, type, ends) -> "    <relationship iden
 
     /** The ArchiMate classes of the concept whose exchange identifier is [id]. */
     private fun classesOf(graph: Model, id: String): Set<String> {
-        val subject = graph.filter(null, vf.createIRI("http://www.w3.org/2004/02/skos/core#", "notation"), vf.createLiteral(id))
+        val subject = graph.filter(null, vf.createIRI("http://purl.org/dc/terms/", "identifier"), vf.createLiteral(id))
             .subjects().single()
         return graph.filter(subject, vf.createIRI("http://www.w3.org/1999/02/22-rdf-syntax-ns#", "type"), null)
             .objects().map { it.stringValue() }.filter { it.startsWith(am) }.map { it.removePrefix(am) }.toSet()

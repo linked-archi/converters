@@ -6,6 +6,7 @@ import org.eclipse.rdf4j.model.IRI
 import org.eclipse.rdf4j.model.Model
 import org.eclipse.rdf4j.model.impl.LinkedHashModel
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory
+import org.eclipse.rdf4j.model.vocabulary.DCTERMS
 import org.eclipse.rdf4j.model.vocabulary.RDF
 import org.eclipse.rdf4j.model.vocabulary.SKOS
 import org.junit.jupiter.api.Test
@@ -127,6 +128,26 @@ class BackstageRelationshipIdentityTest {
         assertEquals(
             "ownedBy--component-default-alpha-service--group-default-team-alpha",
             rdf.filter(rel, SKOS.NOTATION, null).objects().single().stringValue(),
+        )
+    }
+
+    /**
+     * What identifies an entity, and what names a relation (ADR 0012).
+     *
+     * `metadata.name` is the identifier the catalog gives an entity: a `dcterms:identifier`, said once.
+     * A relation has none, so the name composed for it stays a `skos:notation` and is no identifier.
+     */
+    @Test
+    fun `an entity's name is its identifier, and a relation's composed name is not one`() {
+        val rdf = convertSharingOneModel("shared", catalog("a.yaml", ownedBy("alpha-service", "team-alpha")))
+        val entity = rdf.filter(null, DCTERMS.IDENTIFIER, vf.createLiteral("alpha-service")).subjects().single()
+        assertTrue(entity.stringValue().startsWith("${baseIri}backstage/shared/element/"), "was $entity")
+        assertTrue(rdf.filter(entity, SKOS.NOTATION, null).isEmpty(), "a name is said once")
+
+        val rel = rdf.relationships().single()
+        assertTrue(rdf.filter(rel, DCTERMS.IDENTIFIER, null).isEmpty(), "a composed name is not an identifier")
+        assertTrue(
+            rdf.filter(null, DCTERMS.IDENTIFIER, null).subjects().none { it.stringValue().contains("/relationship/") },
         )
     }
 

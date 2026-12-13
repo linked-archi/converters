@@ -60,7 +60,7 @@ Feature: A LeanIX export converts to a graph whose gaps are visible
     And there is exactly one element "leanix/acme/element/app-1"
     And "leanix/acme/element/app-1" has "skos:prefLabel" "Payments Gateway"
     And "leanix/acme/element/app-1" has "skos:altLabel" "payments-gateway"
-    And "leanix/acme/element/app-1" has "skos:notation" "app-1"
+    And "leanix/acme/element/app-1" has "dct:identifier" "app-1"
     And "leanix/acme/element/app-1" has "dct:type" "Application"
 
   Scenario: One export is one model, so the model id names the whole namespace
@@ -114,9 +114,9 @@ Feature: A LeanIX export converts to a graph whose gaps are visible
 
     When I convert "factsheets.json" with "--model-id acme"
     Then the run succeeds
-    And the relationship noted "h1" has "rdf:type" "https://meta.linked.archi/leanix/onto#FactSheetHierarchy"
-    And the relationship noted "h1" has "arch:source" "https://example.org/la/leanix/acme/element/bc-1"
-    And the relationship noted "h1" has "arch:target" "https://example.org/la/leanix/acme/element/bc-2"
+    And the relationship identified "h1" has "rdf:type" "https://meta.linked.archi/leanix/onto#FactSheetHierarchy"
+    And the relationship identified "h1" has "arch:source" "https://example.org/la/leanix/acme/element/bc-1"
+    And the relationship identified "h1" has "arch:target" "https://example.org/la/leanix/acme/element/bc-2"
     And "leanix/acme/element/bc-2" links to "leanix/acme/element/bc-1" via "skos:broader"
 
   Scenario: A hierarchy edge crossing fact sheet types is reported and emitted as declared

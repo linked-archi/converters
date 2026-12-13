@@ -11,12 +11,19 @@ data class ExchangePropertyValue(
     val value: String? = null
 )
 
+/**
+ * A concept's `<name>`s and `<documentation>`s are kept one a language: the first with text in each, in the
+ * file's order, a text with no `xml:lang` counting as a language of its own. `name` and `documentation` are the
+ * first of each; `names` and `documentations` are all of them.
+ */
 data class ExchangeElement(
     val id: String,
     val type: String?, // local name (no prefix) as given by xsi:type
     val name: LangString? = null,
     val documentation: LangString? = null,
-    val properties: List<ExchangePropertyValue> = emptyList()
+    val properties: List<ExchangePropertyValue> = emptyList(),
+    val names: List<LangString> = listOfNotNull(name),
+    val documentations: List<LangString> = listOfNotNull(documentation),
 )
 
 data class ExchangeRelationship(
@@ -30,7 +37,9 @@ data class ExchangeRelationship(
     /** Access relationship: accessType attribute (Read, Write, ReadWrite, Access) */
     val accessType: String? = null,
     /** Influence relationship: modifier attribute (++, +, 0, -, --) */
-    val modifier: String? = null
+    val modifier: String? = null,
+    val names: List<LangString> = listOfNotNull(name),
+    val documentations: List<LangString> = listOfNotNull(documentation),
 )
 
 data class ExchangeView(
@@ -50,6 +59,8 @@ data class ExchangeView(
      * spelling here so the emitter can report the value it failed to resolve.
      */
     val viewpoint: String? = null,
+    val names: List<LangString> = listOfNotNull(name),
+    val documentations: List<LangString> = listOfNotNull(documentation),
 )
 
 /**
@@ -83,7 +94,7 @@ data class ExchangeViewNode(
      * `Label` for a note or a reference to another view — the two that draw no element.
      */
     val type: String? = null,
-    /** A group's name or a note's text: the node's `<label>`. An element's node has none. */
+    /** A group's name or a note's text: the node's first `<label>` with text. An element's node has none. */
     val label: LangString? = null,
     /**
      * The view this node opens: its `<viewRef ref>`, which a `Label` node carries when it is a reference to
@@ -98,14 +109,24 @@ data class ExchangeViewConnection(
     val sourceNodeRef: String? = null,
     val targetNodeRef: String? = null,
     val bendpoints: List<Pair<Int, Int>> = emptyList(),
-    val style: ExchangeStyle? = null
+    val style: ExchangeStyle? = null,
+    /** What the line says: its first `<label>` with text. Written for a line that draws no relationship. */
+    val label: LangString? = null,
+    /** Where the line leaves its source, when the file says: its `<sourceAttachment x y>`. */
+    val sourceAttachment: Pair<Int, Int>? = null,
+    /** Where the line reaches its target, when the file says: its `<targetAttachment x y>`. */
+    val targetAttachment: Pair<Int, Int>? = null,
 )
 
 data class ExchangeFolder(
     val id: String,           // minted slug, e.g. "strategy--to-capabilities"
     val name: String,
     val children: List<ExchangeFolder> = emptyList(),
-    val memberRefs: List<String> = emptyList()  // ordered element/relationship/view ids
+    val memberRefs: List<String> = emptyList(),  // ordered element/relationship/view ids
+    /** The `xml:lang` of the `<label>` the folder is named by, when the file gives one. */
+    val nameLang: String? = null,
+    /** The folder's own identifier, when the file gives its `<item>` one. */
+    val identifier: String? = null,
 )
 
 data class ExchangeModel(
@@ -117,5 +138,11 @@ data class ExchangeModel(
     /** Maps element/relationship/view id → slash-separated folder path, e.g. "Strategy/TO Capabilities" */
     val folders: Map<String, String> = emptyMap(),
     /** Root-level folder nodes forming the full organisation tree */
-    val folderTree: List<ExchangeFolder> = emptyList()
+    val folderTree: List<ExchangeFolder> = emptyList(),
+    /** The model's own `<name>`s, one a language, as a concept's are. */
+    val names: List<LangString> = listOfNotNull(name),
+    /** The model's own `<documentation>`s, one a language. */
+    val documentations: List<LangString> = emptyList(),
+    /** The model's own properties: those of the `<properties>` straight in `<model>`. */
+    val properties: List<ExchangePropertyValue> = emptyList(),
 )

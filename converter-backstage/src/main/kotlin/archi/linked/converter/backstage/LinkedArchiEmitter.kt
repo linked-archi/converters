@@ -9,6 +9,7 @@ import archi.linked.converter.core.extension.ValueResolver
 import org.eclipse.rdf4j.model.IRI
 import org.eclipse.rdf4j.model.Model
 import org.eclipse.rdf4j.model.util.ModelBuilder
+import org.eclipse.rdf4j.model.vocabulary.DCTERMS
 import org.eclipse.rdf4j.model.vocabulary.PROV
 import org.eclipse.rdf4j.model.vocabulary.RDF
 import org.eclipse.rdf4j.model.vocabulary.SKOS
@@ -381,7 +382,8 @@ class LinkedArchiEmitter(
                 val label = entity.title ?: entity.name
                 mb.add(iri, SKOS.PREF_LABEL, labelLiteral(label, opts.labelLanguage))
             }
-            if (opts.emitSkosNotation) mb.add(iri, SKOS.NOTATION, vf.createLiteral(entity.name))
+            // The entity's metadata.name: the identifier its source gives it (ADR 0012).
+            if (opts.emitIdentifiers) mb.add(iri, DCTERMS.IDENTIFIER, vf.createLiteral(entity.name))
             entity.description?.let { mb.add(iri, SKOS.DEFINITION, vf.createLiteral(it)) }
 
             // ── Entity identity fields (retained source data, per DD-24: skos:prefLabel is the
@@ -577,8 +579,9 @@ class LinkedArchiEmitter(
             }
 
             // The composed form, not the segment: it is the way back from an id to the edge, and it
-            // survives untruncated even where the segment was bounded. ADR 0005.
-            if (opts.emitSkosNotation) mb.add(iri, SKOS.NOTATION, vf.createLiteral(notation))
+            // survives untruncated even where the segment was bounded. ADR 0005. A notation and not an
+            // identifier: Backstage gives a relation no identifier, and this name is composed here (ADR 0012).
+            if (opts.emitIdentifiers) mb.add(iri, SKOS.NOTATION, vf.createLiteral(notation))
 
             // techdocsEntityPath — an attribute of the delegation edge, not of either entity.
             rel.attributes["techdocsEntityPath"]?.let {

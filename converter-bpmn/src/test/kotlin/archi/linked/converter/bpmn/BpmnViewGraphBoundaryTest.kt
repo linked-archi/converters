@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
  * The converters emit three graphs per model and the boundary between two of them was drawn
  * inconsistently. The rule the six converters now share:
  *
- * - **semantic** — the `arch:View` resource itself, with its notation, label, viewpoint and folder.
+ * - **semantic** — the `arch:View` resource itself, with its identifier, label, viewpoint and folder.
  *   A diagram is a model concept: it is a thing the model contains, not a decoration on one.
  * - **views** — geometry only. `archvis:ArchNode`, `archvis:Link`, `archvis:LabelNode`, their bounds
  *   and waypoints. Everything here answers "where is it drawn", nothing answers "what is it".
@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
  *
  * BPMN broke the rule in a way no existing test could see. The `isBpmnDiagram` branch put
  * `arch:View` and the viewpoint in the semantic graph, while the generic DI attribute loop that ran
- * just before it put the *same subject's* `skos:notation`, `skos:prefLabel` and `dct:isPartOf` in the
+ * just before it put the *same subject's* identifier, `skos:prefLabel` and `dct:isPartOf` in the
  * views graph. So the diagram was half in each: a semantic-only query returned a typed view with no
  * name, and dropping the views graph to shed geometry — the one operational reason the split exists,
  * worth ~80% of an ArchiMate artifact — took the diagram's label with it.
@@ -72,7 +72,7 @@ class BpmnViewGraphBoundaryTest {
                 // Both on, so the view's identifier and its label are exercised. These are exactly
                 // the two statements the generic DI loop used to file in the views graph, leaving
                 // the semantic graph with a typed but nameless diagram.
-                emitSkosNotation = true,
+                emitIdentifiers = true,
                 emitSkosLabels = true,
             ),
         )
@@ -103,20 +103,26 @@ class BpmnViewGraphBoundaryTest {
     }
 
     @Test
-    fun `the view's label and notation are in the semantic graph`() {
+    fun `the view's label and identifier are in the semantic graph`() {
         // These came through the generic DI attribute loop and were the half that landed in the
         // views graph, leaving the semantic graph with a typed but nameless diagram.
+        // With the option on, a `bpmn:id` is written as `dcterms:identifier` (ADR 0012).
+        val identifier = vf.createIRI("http://purl.org/dc/terms/identifier")
         val skosNotation = vf.createIRI("http://www.w3.org/2004/02/skos/core#notation")
         val skosPrefLabel = vf.createIRI("http://www.w3.org/2004/02/skos/core#prefLabel")
 
         assertTrue(
-            emitted.filter(view, skosNotation, null, gSemantic).isNotEmpty(),
-            "skos:notation for the view should be in the semantic graph; predicates found there: " +
+            emitted.filter(view, identifier, null, gSemantic).isNotEmpty(),
+            "dcterms:identifier for the view should be in the semantic graph; predicates found there: " +
                 emitted.filter(view, null, null, gSemantic).map { it.predicate.stringValue() }.toSet()
         )
         assertTrue(
-            emitted.filter(view, skosNotation, null, gViews).isEmpty(),
-            "skos:notation for the view should not be in the views graph"
+            emitted.filter(view, identifier, null, gViews).isEmpty(),
+            "dcterms:identifier for the view should not be in the views graph"
+        )
+        assertTrue(
+            emitted.filter(view, skosNotation, null, null).isEmpty(),
+            "the view's id is an identifier, and not a notation in either graph"
         )
         assertTrue(
             emitted.filter(view, skosPrefLabel, null, gViews).isEmpty(),
@@ -126,6 +132,33 @@ class BpmnViewGraphBoundaryTest {
     }
 
     // ── Geometry stays presentational ─────────────────────────────────────────
+
+    /**
+     * An element's `bpmn:id` under the option (ADR 0012): written as `dcterms:identifier` in place of
+     * `bpmn:id` with it on, and as `bpmn:id` with it off, which is the default. Never as a notation.
+     */
+    @Test
+    fun `an element's id is its identifier with the option on, and its bpmn id with it off`() {
+        val identifier = vf.createIRI("http://purl.org/dc/terms/identifier")
+        val skosNotation = vf.createIRI("http://www.w3.org/2004/02/skos/core#notation")
+        val bpmnId = vf.createIRI("https://meta.linked.archi/bpmn/onto#id")
+        val id = vf.createLiteral("StartEvent_1")
+
+        val start = emitted.filter(null, identifier, id, gSemantic).subjects().single()
+        assertTrue(emitted.filter(start, bpmnId, null).isEmpty(), "the identifier stands in place of bpmn:id")
+        assertTrue(emitted.filter(null, skosNotation, null).isEmpty(), "no id is a notation")
+
+        val metaModel = MetaModel.loadDefault()
+        val asWritten = LinkedArchiEmitter(metaModel).emit(
+            BpmnXmlToRdfConverter(metaModel).convert(
+                xmlPath = fixture.toPath(), baseIri = base, includeDi = true, emitOntologyImports = false,
+            ),
+            ConversionOptions(inputFile = fixture, baseIri = base, modelId = modelId, includeDi = true),
+        )
+        assertTrue(asWritten.contains(start, bpmnId, id), "was ${asWritten.filter(start, null, id).predicates()}")
+        assertTrue(asWritten.filter(null, identifier, id).isEmpty())
+        assertTrue(asWritten.filter(null, skosNotation, null).isEmpty())
+    }
 
     @Test
     fun `all archvis subjects live in the views graph only`() {

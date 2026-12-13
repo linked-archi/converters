@@ -189,7 +189,7 @@ WHERE {
 ```trig
 <https://example.org/la/model/payment-platform/graph/semantic> {
   <.../element/id-ac-gateway> a am:ApplicationComponent, arch:Element ;
-      skos:notation "id-ac-gateway" ;
+      dct:identifier "id-ac-gateway" ;
       skos:prefLabel "Payment Gateway"@en .
 
   <.../relationship/id-rel-1> a am:Serving, arch:QualifiedRelationship ;
@@ -229,11 +229,11 @@ WHERE {
 
 ```turtle
 <.../element/Warehouse> a uml:Class, arch:Element ;
-    skos:notation "Warehouse" ;
+    dct:identifier "Warehouse" ;
     skos:prefLabel "Warehouse"@en .
 
 <.../element/StockItem> a uml:Class, arch:Element ;
-    skos:notation "StockItem" ;
+    dct:identifier "StockItem" ;
     skos:prefLabel "StockItem"@en .
 
 <.../relationship/Warehouse__StockItem> a uml:Composition, arch:QualifiedRelationship ;

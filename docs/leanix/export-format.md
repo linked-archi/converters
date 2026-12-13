@@ -118,7 +118,7 @@ lets a fixture, or a completely different puller, feed it.
 |---|---|---|
 | `type` | **yes** | The relation field name, e.g. `relApplicationToITComponent` |
 | `targetId` | **yes** | Fact sheet at the far end. Without it the relation is skipped and reported — a relationship with one end is not a relationship |
-| `id` | no | The LeanIX relation id, kept as `skos:notation` |
+| `id` | no | The LeanIX relation id, kept as `dct:identifier` |
 | `targetType` | no | The far end's type, used only in warnings when it is out of scope |
 | `activeFrom`, `activeUntil` | no | ISO-8601 dates |
 | `description` | no | → `skos:definition` on the relationship |

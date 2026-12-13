@@ -87,7 +87,7 @@ Feature: A LeanIX diagram becomes a view; an inventory does not
     And "leanix/acme/view/diag-1" links to "arch:Diagram" via "rdf:type"
     And "leanix/acme/view/diag-1" links to "leanix/acme/model" via "dct:isPartOf"
     And "leanix/acme/view/diag-1" has "skos:prefLabel" "Payments landscape"
-    And "leanix/acme/view/diag-1" has "skos:notation" "diag-1"
+    And "leanix/acme/view/diag-1" has "dct:identifier" "diag-1"
     And "leanix/acme/view/diag-1" has "dct:type" "FreeDraw"
     And "leanix/acme/view/diag-1" has "schema:url" "https://acme.leanix.net/diagrams/diag-1"
 

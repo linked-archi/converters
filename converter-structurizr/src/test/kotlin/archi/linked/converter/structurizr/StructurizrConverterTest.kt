@@ -102,6 +102,33 @@ class StructurizrConverterTest {
             "API Service should have c4:technology 'Kotlin/Spring Boot'")
     }
 
+    /**
+     * What identifies a thing, and what numbers it (ADR 0012).
+     *
+     * A view's key is the identifier its source gives it. An element's and a relationship's number is the
+     * workspace's numbering, which stays a notation: the name an author wrote is the identifier where a
+     * workspace has one, and this workspace has none.
+     */
+    @Test
+    fun `a view's key is its identifier, and the workspace's numbers stay notations`() {
+        val identifier = vf.createIRI("http://purl.org/dc/terms/identifier")
+        val notation = vf.createIRI("http://www.w3.org/2004/02/skos/core#notation")
+        fun said(subject: org.eclipse.rdf4j.model.Resource, predicate: org.eclipse.rdf4j.model.IRI) =
+            model.filter(subject, predicate, null).map { it.`object`.stringValue() }.sorted()
+
+        val views = model.filter(null, RDF.TYPE, vf.createIRI(ARCH_NS, "View")).subjects()
+        assertEquals(listOf("Containers", "SystemContext"), views.flatMap { said(it, identifier) }.sorted())
+        assertTrue(views.all { said(it, notation).isEmpty() }, "a view's key is said once")
+
+        val person = vf.createIRI("${baseIri}c4/$modelId/element/1")
+        assertEquals(listOf("1"), said(person, notation))
+        assertTrue(said(person, identifier).isEmpty(), "the workspace gives this element no name of its own")
+
+        val relationships = model.filter(null, RDF.TYPE, vf.createIRI(ARCH_NS, "QualifiedRelationship")).subjects()
+        assertTrue(relationships.isNotEmpty())
+        assertTrue(relationships.all { said(it, notation).size == 1 && said(it, identifier).isEmpty() })
+    }
+
     @Test
     fun `no generated IRIs`() {
         val issues = ConversionVerifier.checkNoGeneratedIris(model)

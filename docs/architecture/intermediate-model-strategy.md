@@ -47,7 +47,7 @@ The emitter iterates these and writes RDF:
 for (e in exchangeModel.elements) {
     val eIri = elementIdToIri.getValue(e.id)
     add(model, eIri, RDF.TYPE, iri(nsCore, "Element"), ctxSemantic)
-    add(model, eIri, SKOS.NOTATION, lit(e.id), ctxSemantic)
+    add(model, eIri, DCTERMS.IDENTIFIER, lit(e.id), ctxSemantic)
     e.name?.let { addLabel(model, eIri, it, ctxSemantic) }
 }
 ```

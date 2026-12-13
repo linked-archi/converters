@@ -407,17 +407,33 @@ class ConverterSteps(private val world: ConverterWorld) {
     // specification regardless — it says which arrow is meant, not where it happens to live.
 
     @Then("the relationship noted {string} has {string} {string}")
-    fun relationship_noted_has(notation: String, predicate: String, value: String) {
-        val subject = world.relationshipNoted(notation)
+    fun relationship_noted_has(notation: String, predicate: String, value: String) =
+        relationshipHas(world.relationshipNoted(notation), predicate, value)
+
+    @Then("the relationship noted {string} is not an {string}")
+    fun relationship_noted_is_not_an(notation: String, type: String) =
+        relationshipIsNotAn(world.relationshipNoted(notation), type)
+
+    // The same, for a source that identifies its relationships itself: a LeanIX relation has an id,
+    // published as `dcterms:identifier`, where a PlantUML arrow has only the name composed for it
+    // (ADR 0012).
+
+    @Then("the relationship identified {string} has {string} {string}")
+    fun relationship_identified_has(identifier: String, predicate: String, value: String) =
+        relationshipHas(world.relationshipIdentified(identifier), predicate, value)
+
+    @Then("the relationship identified {string} is not an {string}")
+    fun relationship_identified_is_not_an(identifier: String, type: String) =
+        relationshipIsNotAn(world.relationshipIdentified(identifier), type)
+
+    private fun relationshipHas(subject: IRI, predicate: String, value: String) {
         val statements = world.statementsAbout(subject)
             .filter { it.predicate.localName == predicate.substringAfterLast(":") }
             .map { it.`object`.stringValue() }
         assertContains(statements, value, "Statements about <$subject>: $statements")
     }
 
-    @Then("the relationship noted {string} is not an {string}")
-    fun relationship_noted_is_not_an(notation: String, type: String) {
-        val subject = world.relationshipNoted(notation)
+    private fun relationshipIsNotAn(subject: IRI, type: String) {
         val types = world.statementsAbout(subject)
             .filter { it.predicate == RDF.TYPE }
             .map { it.`object`.stringValue() }
@@ -635,8 +651,22 @@ class ConverterSteps(private val world: ConverterWorld) {
      * synthesised and length-bounded so a feature cannot write it down — see [ConverterWorld.relationshipNoted].
      */
     @Then("{string} links to the relationship noted {string} via {string}")
-    fun links_to_relationship_noted_via(subject: String, notation: String, predicate: String) {
-        val relationship = world.relationshipNoted(notation)
+    fun links_to_relationship_noted_via(subject: String, notation: String, predicate: String) =
+        linksToRelationship(subject, world.relationshipNoted(notation), predicate)
+
+    @Then("{string} does not link to the relationship noted {string} via {string}")
+    fun does_not_link_to_relationship_noted_via(subject: String, notation: String, predicate: String) =
+        doesNotLinkToRelationship(subject, world.relationshipNoted(notation), predicate)
+
+    @Then("{string} links to the relationship identified {string} via {string}")
+    fun links_to_relationship_identified_via(subject: String, identifier: String, predicate: String) =
+        linksToRelationship(subject, world.relationshipIdentified(identifier), predicate)
+
+    @Then("{string} does not link to the relationship identified {string} via {string}")
+    fun does_not_link_to_relationship_identified_via(subject: String, identifier: String, predicate: String) =
+        doesNotLinkToRelationship(subject, world.relationshipIdentified(identifier), predicate)
+
+    private fun linksToRelationship(subject: String, relationship: IRI, predicate: String) {
         assertTrue(
             world.graph.contains(term(subject), term(predicate), relationship),
             "Expected <${term(subject)}> <${term(predicate)}> <$relationship>.\n" +
@@ -644,9 +674,7 @@ class ConverterSteps(private val world: ConverterWorld) {
         )
     }
 
-    @Then("{string} does not link to the relationship noted {string} via {string}")
-    fun does_not_link_to_relationship_noted_via(subject: String, notation: String, predicate: String) {
-        val relationship = world.relationshipNoted(notation)
+    private fun doesNotLinkToRelationship(subject: String, relationship: IRI, predicate: String) {
         assertFalse(
             world.graph.contains(term(subject), term(predicate), relationship),
             "Did not expect <${term(subject)}> <${term(predicate)}> <$relationship>",

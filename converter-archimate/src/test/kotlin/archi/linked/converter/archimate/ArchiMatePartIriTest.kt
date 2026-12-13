@@ -167,7 +167,8 @@ class ArchiMatePartIriTest {
     @Test
     fun `a folder entry is named after the member it lists, and a member named twice is listed once`() {
         val graph = convert()
-        val folder = graph.filter(null, s("name"), vf.createLiteral("Application")).subjects().single() as IRI
+        // Named in the language its label is in.
+        val folder = graph.filter(null, s("name"), vf.createLiteral("Application", "en")).subjects().single() as IRI
         val entries = graph.filter(folder, s("itemListElement"), null).objects().map { it as IRI }
         assertTrue(entries.all { it.stringValue().startsWith("${folder.stringValue()}/item/") }, "entries: $entries")
         val listed = entries.associate { entry ->

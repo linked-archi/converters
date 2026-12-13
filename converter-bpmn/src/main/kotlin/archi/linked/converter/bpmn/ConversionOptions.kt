@@ -37,7 +37,7 @@ data class ConversionOptions(
      * the label, it does not restore anything.
      */
     val emitSkosLabels: Boolean = true,
-    val emitSkosNotation: Boolean = false,
+    val emitIdentifiers: Boolean = false,
     /**
      * BCP-47 language tag applied to `skos:prefLabel` literals. `bpmnsh:RequiredNameShape`
      * asserts `sh:datatype rdf:langString`, so an untagged literal does not satisfy it.

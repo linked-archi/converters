@@ -186,8 +186,14 @@ object LinkedArchiEmitter {
             model, modelIri, iri(config.nsCore, "modelConformsToMetamodel"),
             iri(archi.linked.converter.core.Conformance.Metamodels.ARCHIMATE_3_2), ctxModel,
         )
-        exchange.name?.let { addLabel(model, modelIri, it, ctxModel, config) }
+        // Its documentation and its properties are the model's own too, and are written beside its name: the
+        // properties below, once what a run reports of them is in hand.
+        addLabels(model, modelIri, exchange.names, ctxModel, config)
+        addComments(model, modelIri, exchange.documentations, ctxModel, config)
+        // `--model-id` names the model's IRI and is its notation. The identifier the file gives its model, where
+        // it gives one, is its `dcterms:identifier`: what a file written from the graph identifies the model by.
         add(model, modelIri, SKOS.NOTATION, lit(config.modelId), ctxModel)
+        exchange.modelId?.trim()?.takeIf { it.isNotEmpty() }?.let { add(model, modelIri, DCTERMS.IDENTIFIER, lit(it), ctxModel) }
 
         // `prov:generatedAtTime` has one source, never two. This converter has always emitted it
         // from the run timestamp; the full PROV description also carries it, derived from the run's
@@ -260,11 +266,16 @@ object LinkedArchiEmitter {
         }
 
         // Folder tree — emit arch:Folder nodes with schema:name, dcterms:isPartOf, schema:itemListElement
+        // Two folders of one name side by side are one folder, which keeps the first identifier given.
+        val identifiedFolders = mutableSetOf<IRI>()
         fun emitFolder(folder: ExchangeFolder, parentIri: IRI?) {
             val fIri = folderIri(folder.id)
             add(model, fIri, RDF.TYPE, iri(config.nsCore, "Folder"), ctxModel)
-            model.add(fIri, schemaOrgName, lit(folder.name), ctxModel)
+            // In the language its label is in, where the file says; plain text where it says none, as before.
+            model.add(fIri, schemaOrgName, folder.nameLang?.let { vf.createLiteral(folder.name, it) } ?: lit(folder.name), ctxModel)
             add(model, fIri, SKOS.NOTATION, lit(folder.id), ctxModel)
+            // Its notation is its path, which names its IRI; the identifier the file gives its `<item>` is its own.
+            folder.identifier?.let { if (identifiedFolders.add(fIri)) add(model, fIri, DCTERMS.IDENTIFIER, lit(it), ctxModel) }
             parentIri?.let { add(model, fIri, DCTERMS.IS_PART_OF, it, ctxModel) }
                 ?: add(model, fIri, DCTERMS.IS_PART_OF, modelIri, ctxModel)
             // Each entry is named after the member it lists (PartIri), so a member the organization
@@ -311,6 +322,10 @@ object LinkedArchiEmitter {
         // Elements - use HashSet for better performance
         val emittedElements = HashSet<String>(exchange.elements.size)
         var propertiesEmitted = 0
+
+        // The model's own properties, by the routes a concept's take.
+        propertiesEmitted += exchange.properties.size
+        emitProperties(model, modelIri, exchange.properties, ctxModel, config, undefinedProperties, unresolvedTypes, unresolvedObjectValues)
         for (e in exchange.elements) {
             val eIri = elementIdToIri.getValue(e.id)
 
@@ -335,9 +350,10 @@ object LinkedArchiEmitter {
             }
             typeIri?.let { add(model, eIri, RDF.TYPE, it, ctxSemantic) }
 
-            add(model, eIri, SKOS.NOTATION, lit(e.id), ctxSemantic)
-            e.name?.let { addLabel(model, eIri, it, ctxSemantic, config) }
-            e.documentation?.let { addComment(model, eIri, it, ctxSemantic, config) }
+            // What the file identifies it by, as a statement of its own: not read out of its IRI.
+            add(model, eIri, DCTERMS.IDENTIFIER, lit(e.id), ctxSemantic)
+            addLabels(model, eIri, e.names, ctxSemantic, config)
+            addComments(model, eIri, e.documentations, ctxSemantic, config)
 
             propertiesEmitted += e.properties.size
             emitProperties(model, eIri, e.properties, ctxSemantic, config, undefinedProperties, unresolvedTypes, unresolvedObjectValues)
@@ -382,12 +398,12 @@ object LinkedArchiEmitter {
 
             relationshipsEmitted++
             emittedRelationships.add(relationship.id)
-            add(model, rIri, SKOS.NOTATION, lit(relationship.id), ctxSemantic)
+            add(model, rIri, DCTERMS.IDENTIFIER, lit(relationship.id), ctxSemantic)
             relSource?.let { add(model, rIri, it, srcIri, ctxSemantic) }
             relTarget?.let { add(model, rIri, it, tgtIri, ctxSemantic) }
 
-            relationship.name?.let { addLabel(model, rIri, it, ctxSemantic, config) }
-            relationship.documentation?.let { addComment(model, rIri, it, ctxSemantic, config) }
+            addLabels(model, rIri, relationship.names, ctxSemantic, config)
+            addComments(model, rIri, relationship.documentations, ctxSemantic, config)
 
             // Relationship-specific attributes from Exchange XML. An access's `accessType` is its class
             // (`publishedClassName`), not a literal: the published vocabulary deprecates am:accessType.
@@ -523,7 +539,7 @@ object LinkedArchiEmitter {
                     kind = "view"
                 )?.let { add(model, vIri, RDF.TYPE, it, ctxSemantic) }
 
-                add(model, vIri, SKOS.NOTATION, lit(v.id), ctxSemantic)
+                add(model, vIri, DCTERMS.IDENTIFIER, lit(v.id), ctxSemantic)
 
                 // The `viewpoint` attribute, which every Archi export carries and this converter
                 // ignored entirely. `arch:Diagram` alongside `arch:View` for the same reason the other
@@ -543,8 +559,8 @@ object LinkedArchiEmitter {
                     }
                 }
 
-                v.name?.let { addLabel(model, vIri, it, ctxSemantic, config) }
-                v.documentation?.let { addComment(model, vIri, it, ctxSemantic, config) }
+                addLabels(model, vIri, v.names, ctxSemantic, config)
+                addComments(model, vIri, v.documentations, ctxSemantic, config)
                 add(model, vIri, DCTERMS.IS_PART_OF, modelIri, ctxSemantic)
                 archiBase?.let { base ->
                     // Where to look at the diagram, not how it is drawn: a link and a rendered
@@ -570,6 +586,17 @@ object LinkedArchiEmitter {
                         continue
                     }
                     emittedViewNodes.add(n.id)
+                }
+                // The nodes that hold a node: for each node emitted, the nearest node emitted around it.
+                val parentOf = v.nodes.associate { it.id to it.parentId }
+                fun containerOf(n: archi.linked.converter.archimate.exchange.ExchangeViewNode): String? {
+                    var container = n.parentId
+                    while (container != null && container !in emittedViewNodes) container = parentOf[container]
+                    return container
+                }
+                val holders = v.nodes.filter { it.id in emittedViewNodes }.mapNotNullTo(HashSet()) { containerOf(it) }
+                for (n in v.nodes) {
+                    if (n.id !in emittedViewNodes) continue
                     viewNodesEmitted++
                     val nIri = nodeIri(vIri, n.id)
                     shapes.claim(nIri, "node ${n.id}")
@@ -584,8 +611,14 @@ object LinkedArchiEmitter {
                     // LabelNode (core-vis 0.9). A viewRef naming no view of this file is a dangling
                     // reference, warned of as a relationship's missing end is, and the Label stays a
                     // note. A viewRef on any other node, a drill-down, is not read.
+                    //
+                    // A Label that holds nodes is a group, a ContainerNode: the format lets a Container
+                    // or an element's node hold nodes and no Label, and core-vis nests nothing in a
+                    // LabelNode. A file that has one is read as the group it draws; its viewRef, if it
+                    // has one, is then a drill-down like any other.
                     val isLabel = n.type.equals("Label", ignoreCase = true)
-                    val referencedView = n.viewRef?.takeIf { isLabel && n.elementRef == null }?.let { ref ->
+                    val holdsNodes = isLabel && n.elementRef == null && n.id in holders
+                    val referencedView = n.viewRef?.takeIf { isLabel && n.elementRef == null && !holdsNodes }?.let { ref ->
                         if (ref in viewIds) ref else {
                             log.warn("View node {} in view {}: viewRef names no view in the file: {}", n.id, v.id, ref)
                             null
@@ -593,13 +626,13 @@ object LinkedArchiEmitter {
                     }
                     val nodeType = when {
                         n.elementRef != null -> "ArchNode"
-                        n.type.equals("Container", ignoreCase = true) -> "ContainerNode"
+                        n.type.equals("Container", ignoreCase = true) || holdsNodes -> "ContainerNode"
                         referencedView != null -> "ViewReferenceNode"
                         isLabel -> "LabelNode"
                         else -> "Node"
                     }
                     add(model, nIri, RDF.TYPE, iri(config.nsCoreVis, nodeType), ctxViews)
-                    add(model, nIri, SKOS.NOTATION, lit(n.id), ctxViews)
+                    add(model, nIri, DCTERMS.IDENTIFIER, lit(n.id), ctxViews)
                     add(model, nIri, iri(config.nsCoreVis, "view"), vIri, ctxViews)
                     if (n.elementRef == null) n.label?.takeIf { it.value.isNotBlank() }?.let { addLabel(model, nIri, it, ctxViews, config) }
 
@@ -656,12 +689,9 @@ object LinkedArchiEmitter {
                 // its own container. Without this, a reader draws them side by side, in no order, and
                 // a container may cover what is in it.
                 if (!config.skipVisualTriples) {
-                    val parentOf = v.nodes.associate { it.id to it.parentId }
                     for (n in v.nodes) {
                         if (n.id !in emittedViewNodes) continue
-                        var container = n.parentId
-                        while (container != null && container !in emittedViewNodes) container = parentOf[container]
-                        if (container == null) continue
+                        val container = containerOf(n) ?: continue
                         val nIri = nodeIri(vIri, n.id)
                         val cIri = nodeIri(vIri, container)
                         add(model, nIri, iri(config.nsCoreVis, "inNode"), cIri, ctxViews)
@@ -707,7 +737,7 @@ object LinkedArchiEmitter {
                     val cIri = linkIri(vIri, c.id)
                     shapes.claim(cIri, "connection ${c.id}")
                     add(model, cIri, RDF.TYPE, iri(config.nsCoreVis, "Link"), ctxViews)
-                    add(model, cIri, SKOS.NOTATION, lit(c.id), ctxViews)
+                    add(model, cIri, DCTERMS.IDENTIFIER, lit(c.id), ctxViews)
                     add(model, cIri, iri(config.nsCoreVis, "view"), vIri, ctxViews)
 
                     c.relationshipRef?.let { rr ->
@@ -728,13 +758,23 @@ object LinkedArchiEmitter {
                     }
                     c.sourceNodeRef?.let { add(model, cIri, iri(config.nsCoreVis, "source"), endIri(it), ctxViews) }
                     c.targetNodeRef?.let { add(model, cIri, iri(config.nsCoreVis, "target"), endIri(it), ctxViews) }
+                    // What a line that draws no relationship says: its <label>, its skos:prefLabel, as a
+                    // note's is — what it says rather than how it looks, so written whether or not visual
+                    // triples are. A relationship's line is drawn with its relationship's name.
+                    if (c.relationshipRef == null) c.label?.let { addLabel(model, cIri, it, ctxViews, config) }
                     if (!config.skipVisualTriples) c.style?.let { emitStyle(model, cIri, it, ctxViews, config) }
                     // The route, an RDF list of arch-vis:Point instances — the cells and the points both
                     // named after the connection and their position (PartIri): the bendpoints, with the
-                    // connection's ends placed where its neighbouring points put them (LineEnds) unless
-                    // --no-emit-line-ends. An end on a connection has none: a reader docks it on that line.
+                    // connection's ends unless --no-emit-line-ends — where the file gives them
+                    // (<sourceAttachment>, <targetAttachment>), there; else placed where its neighbouring
+                    // points put them (LineEnds). An end on a connection has none unless the file gives it: a
+                    // reader docks it on that line.
                     val bends = c.bendpoints.map { (px, py) -> LineEnds.Point(px, py) }
-                    val route = if (config.emitLineEnds) LineEnds.route(boxOf(c.sourceNodeRef), boxOf(c.targetNodeRef), bends) else bends
+                    val given = LineEnds.Ends(
+                        c.sourceAttachment?.let { (px, py) -> LineEnds.Point(px, py) },
+                        c.targetAttachment?.let { (px, py) -> LineEnds.Point(px, py) },
+                    )
+                    val route = if (config.emitLineEnds) LineEnds.route(boxOf(c.sourceNodeRef), boxOf(c.targetNodeRef), bends, given) else bends
                     if (!config.skipVisualTriples && route.isNotEmpty()) {
                         val pointIris = route.mapIndexed { i, p ->
                             val pIri = PartIri.routePoint(cIri, i)
@@ -1132,8 +1172,27 @@ object LinkedArchiEmitter {
         model.add(subj, SKOS.PREF_LABEL, lit(ls.value, ls.lang, config.labelLanguage), ctx)
     }
 
-    private fun addComment(model: Model, subj: IRI, ls: LangString, ctx: IRI, config: ConverterConfig) {
-        model.add(subj, SKOS.DEFINITION, lit(ls.value, ls.lang, config.labelLanguage), ctx)
+    /** A concept's names, its `skos:prefLabel`: one a language ([addTexts]). */
+    private fun addLabels(model: Model, subj: IRI, names: List<LangString>, ctx: IRI, config: ConverterConfig) =
+        addTexts(model, subj, SKOS.PREF_LABEL, names, ctx, config)
+
+    /** A concept's documentation, its `skos:definition`: one a language ([addTexts]). */
+    private fun addComments(model: Model, subj: IRI, documentations: List<LangString>, ctx: IRI, config: ConverterConfig) =
+        addTexts(model, subj, SKOS.DEFINITION, documentations, ctx, config)
+
+    /**
+     * Each text in its language, one a language: the first, in the file's order. A text with no `xml:lang` is in
+     * `--label-language`, so one after it that says that language outright is the second in it and is left out
+     * — `skos:prefLabel` takes one value a language. A text that says nothing is none: an empty `<name>` is how a
+     * file writes an element that has no name, and an empty label names nothing.
+     */
+    private fun addTexts(model: Model, subj: IRI, predicate: IRI, texts: List<LangString>, ctx: IRI, config: ConverterConfig) {
+        val languages = HashSet<String>()
+        for (text in texts) {
+            if (text.value.isBlank()) continue
+            val literal = lit(text.value, text.lang, config.labelLanguage)
+            if (languages.add(literal.language.orElse("").lowercase())) model.add(subj, predicate, literal, ctx)
+        }
     }
 
     private fun add(model: Model, s: IRI, p: IRI, o: org.eclipse.rdf4j.model.Value, ctx: IRI) {

@@ -159,7 +159,7 @@ BPMNDI. From `playground/plantuml/`, where the index makes three diagrams views 
     <https://example.org/la/plantuml/shop/element/Warehouse>
         a arch:Element , arch:ModelConcept , uml:Class ;
         arch:inModel <https://example.org/la/plantuml/shop/model> ;
-        skos:notation  "Warehouse" ;
+        dct:identifier "Warehouse" ;
         skos:prefLabel "Warehouse"@en ;
         uml:namespace  "Inventory" .
 
@@ -443,6 +443,22 @@ Backstage mint the model IRI and hang provenance off it without typing it.
 View node and link IDs come from the diagram-interchange layer: for BPMN the `BPMNShape` /
 `BPMNEdge` local names, for ArchiMate and Structurizr the node and connection identifiers,
 and for PlantUML the element and relationship IDs themselves.
+
+## Where an ID is published
+
+An IRI is minted from an ID, and is not the place to read one back from: a segment is escaped, a long one
+is bounded, and a part is named under its owner. So each ID is also a statement of its own.
+
+| What the ID is | Published as |
+|---|---|
+| the identifier the source gives a thing: an ArchiMate `identifier`, a LeanIX fact sheet's or relation's id, a Backstage `metadata.name`, a PlantUML element's code, a view's id or key | `dct:identifier`, and nothing else |
+| a name the converter composes for a thing the source does not identify: a PlantUML or a Backstage relationship | `skos:notation` |
+
+Two cases stand apart. A BPMN `id` is written as `bpmn:id` unless `--emit-identifiers` asks for
+`dct:identifier` in its place. A Structurizr workspace gives an element a number and, from the DSL, a
+name: the name is the `dct:identifier` and the number a `skos:notation`.
+[ADR 0012](decisions/0012-source-identifiers.md) has each converter's list and the reasons. Releases up to
+1.3.0 published every ID as `skos:notation`.
 
 ## Escaping
 

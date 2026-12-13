@@ -24,8 +24,8 @@ A Linked.Archi converter must produce an RDF dataset that satisfies a strict con
    graph IRIs per model, and `semantic` split one graph per input file where a model has several
 5. **Stable IRI minting** — based on source identifiers, never display names, with
    deterministic path segments
-6. **SKOS labelling** — `skos:prefLabel`, `skos:notation`, `skos:definition` for
-   uniform label resolution across all notations
+6. **SKOS labelling** — `skos:prefLabel` and `skos:definition` for uniform label resolution
+   across all notations, with `dct:identifier` for the identifier a source gives
 7. **Folder structure** — `arch:Folder` hierarchy with ordered `schema:itemListElement`
    entries driving the rdf2docs sidebar
 8. **Triple typing** — notation type + domain type + foundational type on every resource

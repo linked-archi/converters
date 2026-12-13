@@ -74,9 +74,9 @@ class ArchiMateAccessKindTest {
         return Rio.parse(ByteArrayInputStream(baos.toByteArray()), base, RDFFormat.TRIG)
     }
 
-    /** Each access's ArchiMate class, by the relationship's notation (its exchange identifier). */
+    /** Each access's ArchiMate class, by the relationship's exchange identifier. */
     private fun kinds(graph: Model): Map<String, String> =
-        graph.filter(null, vf.createIRI("http://www.w3.org/2004/02/skos/core#", "notation"), null)
+        graph.filter(null, vf.createIRI("http://purl.org/dc/terms/", "identifier"), null)
             .filter { it.`object`.stringValue().startsWith("id-access-") }
             .associate { st ->
                 st.`object`.stringValue() to graph.filter(st.subject, RDF.TYPE, null).objects()

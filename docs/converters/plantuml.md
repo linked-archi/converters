@@ -190,8 +190,12 @@ the digest is over exactly the notation: two views still merge, a call still sep
 **Read `skos:notation`, not the IRI**, when you need the endpoints and label back — beyond 180 characters
 the IRI holds only a prefix.
 
-Turning off `--emit-skos-notation` removes the only complete copy, so a long id becomes unreadable. It
+Turning off `--emit-identifiers` removes the only complete copy, so a long id becomes unreadable. It
 stays on by default for that reason.
+
+A relationship has a notation and no identifier because PlantUML gives an arrow none: the name is
+composed here. An element and a view have an id of their source's, published as `dct:identifier`
+([ADR 0012](../architecture/decisions/0012-source-identifiers.md)).
 
 Full rules, the alternatives considered and the migration note are in
 [ADR 0005](../architecture/decisions/0005-plantuml-relationship-identity.md).
@@ -241,7 +245,7 @@ java -jar plantuml2linkedarchi.jar convert \
 | `--include-views` | `true` | Emit `archvis:` view nodes/links |
 | `--emit-skos-labels` | `true` | Emit `skos:prefLabel` |
 | `--label-language` | `en` | BCP-47 tag for `skos:prefLabel` literals |
-| `--emit-skos-notation` | `true` | Emit `skos:notation` |
+| `--emit-identifiers` | `true` | Write an element's and a view's id as `dct:identifier`, and a relationship's composed name as `skos:notation`. `--emit-skos-notation`, its name up to 1.3.0, is still accepted in this release |
 | `--require-title` | `false` | Fail instead of labelling a view with its own id when neither the index nor the diagram declares a title — see [View titles](#view-titles) |
 | `--[no-]emit-direct-rel-triples` | `true` | Emit `{src} {pred} {tgt}` shortcuts, each bridged back to its relationship with `rdf:reifies`. Needs `predicates:` in a `--type-mapping` |
 | `--emit-extension-data` | `false` | Map extension data onto the elements it annotates, from `'!la-` comments and from index `elements:` entries. See [Extension data](#extension-data) |
@@ -298,8 +302,8 @@ plantuml2linkedarchi convert orders.puml \
 ```
 
 `class "Payment Gateway" as PayGw` is addressed as `PayGw`, because that is the name the source
-refers to it by — the same name the annotation and any arrow use. `Payment Gateway` is its
-`skos:prefLabel`. See [Naming an element](#naming-an-element).
+refers to it by — the same name the annotation and any arrow use. `PayGw` is its `dct:identifier`, and
+`Payment Gateway` its `skos:prefLabel`. See [Naming an element](#naming-an-element).
 
 | Directive | Form |
 |---|---|

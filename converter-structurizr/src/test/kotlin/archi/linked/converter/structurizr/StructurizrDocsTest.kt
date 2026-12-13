@@ -307,9 +307,9 @@ class StructurizrDocsTest {
         )
     }
 
-    /** Title, date and notation survive on the decision itself. */
+    /** Title, date and identifier survive on the decision itself: the id an ADR has in the workspace, said once (ADR 0012). */
     @Test
-    fun `a decision keeps its title, date and notation`() {
+    fun `a decision keeps its title, date and identifier`() {
         assertTrue(
             model.contains(
                 decision("1"), vf.createIRI(skos, "prefLabel"),
@@ -323,7 +323,11 @@ class StructurizrDocsTest {
             ),
             "was ${model.filter(decision("1"), vf.createIRI(dct, "date"), null).objects()}",
         )
-        assertTrue(model.contains(decision("1"), vf.createIRI(skos, "notation"), vf.createLiteral("1")))
+        assertTrue(model.contains(decision("1"), vf.createIRI(dct, "identifier"), vf.createLiteral("1")))
+        assertTrue(
+            model.filter(decision("1"), vf.createIRI(skos, "notation"), null).isEmpty(),
+            "the id is an identifier, and not a notation beside it",
+        )
     }
 
     /**

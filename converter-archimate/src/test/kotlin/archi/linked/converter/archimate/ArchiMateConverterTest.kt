@@ -122,9 +122,9 @@ class ArchiMateConverterTest {
     }
 
     @Test
-    fun `output contains skos notation`() {
-        assertTrue(output.contains("skos:notation"), "Should emit skos:notation")
-        assertTrue(output.contains("\"id-ac-gateway\""), "Should emit element ID as notation")
+    fun `output contains each element's identifier`() {
+        assertTrue(output.contains("dcterms:identifier \"id-ac-gateway\""), "Should emit the element's ID as its dcterms:identifier")
+        assertTrue(!output.contains("skos:notation \"id-ac-gateway\""), "Should not emit the element's ID as a notation too")
     }
 
     @Test

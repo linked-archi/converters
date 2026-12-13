@@ -173,7 +173,8 @@ explicitly:
 |----------|------------------------|
 | what kind of thing it is | `rdf:type` — `arch:Element`, `arch:QualifiedRelationship`, `arch:View`, plus the notation class |
 | its name for display | `skos:prefLabel`, with `skos:definition` for a description |
-| the source system's own identifier | `skos:notation`, and for Backstage the four retained fields `bs:kind`, `bs:namespace`, `bs:name`, `bs:entityRef` |
+| the source system's own identifier | `dct:identifier` ([ADR 0012](decisions/0012-source-identifiers.md); `skos:notation` in a graph converted by release 1.3.0 or before), and for Backstage the four retained fields `bs:kind`, `bs:namespace`, `bs:name`, `bs:entityRef` |
+| the name composed for a relationship its source does not identify | `skos:notation` |
 | which model it belongs to | [`arch:inModel`](https://meta.linked.archi/core#inModel), asserted on every element, relationship and view — and `dct:isPartOf` for its folder. A shape or a part, which carries none, is in the model whose `vann:preferredNamespaceUri` its IRI starts with |
 | which view a shape is drawn in | `archvis:view` |
 | which view depicts it | `archvis:archElement` from the view node back to the element |

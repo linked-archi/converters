@@ -33,6 +33,89 @@ the types ArchiMate 3 renamed by their old names; each reaches the class it beca
 A type mapping keyed by either name applies: the ontology's name (`Serving`) is looked up first, then the file's
 (`UsedByRelationship`).
 
+## Names and documentation
+
+A `<name>` becomes a `skos:prefLabel` and a `<documentation>` a `skos:definition`, on the model, an element, a
+relationship and a view alike, each in the language its `xml:lang` says:
+
+- A file may give a name or a documentation once for each language. Each is written: the first in each
+  language, in the file's order.
+- A text with no `xml:lang` is in `--label-language` (`en` unless set). One after it that says that language
+  outright is the second in it and is left out.
+- A text that says nothing is none. `<name></name>`, as a file may write an element or a relationship that has
+  no name, gives no `skos:prefLabel`.
+
+For example, converted with `--base https://example.org/la/ --model-id texts`:
+
+```xml
+<element identifier="id-desk" xsi:type="BusinessActor">
+  <name xml:lang="en">Front desk</name>
+  <name xml:lang="nl">Balie</name>
+  <documentation xml:lang="en">Hands out the bicycles.</documentation>
+  <documentation xml:lang="nl">Geeft de fietsen uit.</documentation>
+</element>
+```
+
+```turtle
+<https://example.org/la/model/texts/element/id-desk>
+    skos:prefLabel "Front desk"@en, "Balie"@nl ;
+    skos:definition "Hands out the bicycles."@en, "Geeft de fietsen uit."@nl .
+```
+
+The model's own `<properties>` are written on the model resource by the routes a concept's take
+([How each property key is emitted](#how-each-property-key-is-emitted)), in the model's graph, beside its names
+and its documentation.
+
+A folder — an `<item>` of `<organizations>` that has a `<label>` — is named by its first label: its
+`schema:name`, in that label's language where the file says one, plain text where it says none.
+
+## Identifiers
+
+What a file identifies a thing by is kept as the file gives it, as a `dcterms:identifier`, so that a file written
+from the graph can identify it the same way without reading it out of an IRI:
+
+| In the file | In the graph |
+|---|---|
+| `<model identifier>` | the model's `dcterms:identifier`, where the file gives one. `--model-id` names the model's IRI and is its `skos:notation` |
+| `<element identifier>`, `<relationship identifier>`, `<view identifier>` | its `dcterms:identifier`, and the last part of its IRI |
+| `<item identifier>` of a folder | the folder's `dcterms:identifier`, where the file gives one. A folder's `skos:notation` is its path (`business--people`), which names its IRI |
+| `<node identifier>`, `<connection identifier>` | its `dcterms:identifier`, and the last part of its IRI after `node-` or `link-` |
+
+An identifier of the file's is said once: none is a `skos:notation` as well. Releases up to 1.3.0 wrote an
+element's, a relationship's, a view's, a node's and a connection's as its `skos:notation`.
+[ADR 0012](../architecture/decisions/0012-source-identifiers.md) has the rule, and what each of the other
+converters writes.
+
+Folders of one name side by side are one folder, which keeps the first identifier given.
+
+For example, converted with `--base https://example.org/la/ --model-id rental`:
+
+```xml
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" identifier="id-rental">
+  …
+  <organizations>
+    <item identifier="f-business">
+      <label xml:lang="en">Business</label>
+      <item identifierRef="e-desk"/>
+    </item>
+  </organizations>
+</model>
+```
+
+```turtle
+<https://example.org/la/model/rental/model>
+    skos:notation "rental" ;
+    dcterms:identifier "id-rental" .
+
+<https://example.org/la/model/rental/folder/business>
+    schema:name "Business"@en ;
+    skos:notation "business" ;
+    dcterms:identifier "f-business" .
+
+<https://example.org/la/model/rental/element/e-desk>
+    dcterms:identifier "e-desk" .
+```
+
 ## Usage
 
 ```bash
@@ -79,7 +162,7 @@ java -jar archimate2linkedarchi-all.jar convert \
 | `--input`, `-i` | required | ArchiMate Exchange XML file |
 | `--output`, `-o` | required | Output artifact, `path[:FORMAT[:PROFILE]]`. **Repeatable** — several artifacts are written from one conversion, which is faster than re-running the converter and is what makes them share one `prov:generatedAtTime`. PROFILE is `full` (default), `no-geometry`, `no-views` or `no-diagrams`; see [output serialization](../architecture/serialization.md) |
 | `--base` | required | Base IRI for minting resource IRIs |
-| `--model-id` | filename | Model identifier in minted IRIs. There is no diagram index here — one file is one whole model — so this or the filename is the only source, and neither is validated. Pass a slug explicitly for anything published; see [where a model ID comes from](../architecture/diagram-index.md#where-a-model-id-comes-from) |
+| `--model-id` | filename | Model identifier in minted IRIs, and the model's `skos:notation`; the identifier its file gives it is its `dcterms:identifier` ([Identifiers](#identifiers)). There is no diagram index here — one file is one whole model — so this or the filename is the only source, and neither is validated. Pass a slug explicitly for anything published; see [where a model ID comes from](../architecture/diagram-index.md#where-a-model-id-comes-from) |
 | `--format` | inferred | Default format for any `--output` that names none: `TRIG` / `TURTLE` / `JSONLD` / `RDFXML` / `NTRIPLES` / `NQUADS`. A file extension such as `ttl` is also understood |
 | `--ns-core` | `https://meta.linked.archi/core#` | Core namespace |
 | `--ns-archimate` | `https://meta.linked.archi/archimate3/onto#` | ArchiMate namespace |
@@ -127,7 +210,7 @@ configurable, and an empty string omits it.
 
 #### How each property key is emitted
 
-An element, relationship or view property takes exactly one of these routes, decided by its key:
+A property of the model, an element, a relationship or a view takes exactly one of these routes, decided by its key:
 
 | Key | Emitted as | Object | Requires | When the requirement is absent |
 |-----|-----------|--------|----------|--------------------------------|
@@ -279,9 +362,10 @@ Each view node becomes, with its bounds in the view's coordinates as the exchang
 | Exchange node | Becomes | Its text |
 |---|---|---|
 | `xsi:type="Element"` (with `elementRef`) | `arch-vis:ArchNode`, its `arch-vis:archElement` the element | the element's name |
-| `xsi:type="Container"` (a visual group) | `arch-vis:ContainerNode` | its `<label>`, as `skos:prefLabel` |
-| `xsi:type="Label"` (a note) | `arch-vis:LabelNode` | its `<label>`, as `skos:prefLabel` |
-| `xsi:type="Label"` with a `<viewRef>` (a reference to another view) | `arch-vis:ViewReferenceNode`, its `arch-vis:referencesView` the view it opens | its `<label>`, as `skos:prefLabel` |
+| `xsi:type="Container"` (a visual group) | `arch-vis:ContainerNode` | its first `<label>`, as `skos:prefLabel` |
+| `xsi:type="Label"` (a note) | `arch-vis:LabelNode` | its first `<label>`, as `skos:prefLabel` |
+| `xsi:type="Label"` with a `<viewRef>` (a reference to another view) | `arch-vis:ViewReferenceNode`, its `arch-vis:referencesView` the view it opens | its first `<label>`, as `skos:prefLabel` |
+| `xsi:type="Label"` with `<node>`s in it | `arch-vis:ContainerNode`: the group it draws | its first `<label>`, as `skos:prefLabel` |
 | anything else with no element | `arch-vis:Node` | — |
 
 A group and a note are drawing only: neither names a model concept or puts anything in
@@ -292,6 +376,11 @@ that view gets the view holding the reference in its `arch:inView`, in the seman
 `<viewRef>` that names no view in the file is warned of and left out, and its `Label` stays a note. One on any
 other node, a drill-down some tools write on an element's box, is not read.
 
+The exchange format lets a `Container` and an element's node hold nodes, and no `Label`; core-vis nests
+nothing in a `LabelNode`. A file whose `Label` holds nodes all the same is read as the group it draws: the
+`Label` becomes a `ContainerNode`, and what is in it names it with `arch-vis:inNode`. A `<viewRef>` on such a
+`Label` is not read.
+
 A node nested in another — a
 child `<node>` of its container — names that container with `arch-vis:inNode`; its bounds stay in the
 view's coordinates. When the container is not emitted (`--skip-no-element-ref` drops groups, notes and view references),
@@ -299,12 +388,15 @@ the node names the nearest container that is.
 
 A `<connection>` with a `relationshipRef` becomes an `arch-vis:Link` whose `arch-vis:archRelationship`
 is the relationship. One with none — a line from a note to what it is about — becomes a Link with no
-`arch-vis:archRelationship`, which stands for no relationship.
+`arch-vis:archRelationship`, which stands for no relationship. What such a line says, its first `<label>`, is
+its `skos:prefLabel`; a relationship's line is drawn with its relationship's name, and a `<label>` on it is not
+read.
 
-A connection's route, its `arch-vis:points`, is its `<bendpoint>`s between its two ends. An Exchange
-file gives a connection's bends, never its ends: the tool that wrote the file places them when it draws.
-The converter places each end by where the connection's next point is, and writes it as the route's first
-or last point, which core-vis reads as the line's end:
+A connection's route, its `arch-vis:points`, is its `<bendpoint>`s between its two ends, and the route's
+first and last points are what core-vis reads as the line's ends. An end the file gives — a
+`<sourceAttachment x y>` or a `<targetAttachment x y>` — is written as given. Where the file gives none, the
+tool that wrote it places the ends when it draws, and the converter places each end by where the connection's
+next point is:
 
 | The next point is | The end is |
 |---|---|
@@ -317,8 +409,9 @@ The next point is the bend next to that end. For a connection with no bendpoints
 middle of what the two nodes' bounds share, or of the gap between them where they share nothing, halved
 toward zero: two nodes side by side are joined by one straight line through the middle of the height they
 share. A range holds its left or top edge, not its right or bottom one. An end on another connection has
-none — a reader docks it on that line — and neither does a connection with no bendpoints between nodes
-that overlap on both axes, one inside the other. `--no-emit-line-ends` writes the bendpoints alone.
+none unless the file gives it — a reader docks it on that line — and neither does a connection with no
+bendpoints between nodes that overlap on both axes, one inside the other. `--no-emit-line-ends` writes the
+bendpoints alone, an end the file gives left out with the others.
 
 For example, a connection from a node at `x="0" y="0" w="120" h="55"` with one bendpoint at `180,20` leaves
 the node at `120,20`, straight across to the bend. la-gram's import of an Exchange file places the ends the

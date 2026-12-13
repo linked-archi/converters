@@ -353,7 +353,7 @@ with `rdf:reifies`.
     arch:source          <…/element/a1000000-…-000000000001> ;
     arch:target          <…/element/c1000000-…-000000000001> ;
     dct:type             "relApplicationToITComponent", "relITComponentToApplication" ;
-    skos:notation        "r-app1-itc1", "r-itc1-app1" ;
+    dct:identifier       "r-app1-itc1", "r-itc1-app1" ;
     schema:validFrom     "2021-04-01"^^xsd:date ;
     schema:validThrough  "2027-12-31"^^xsd:date .
 
@@ -362,7 +362,7 @@ with `rdf:reifies`.
 ```
 
 `dct:type` carries the field names the workspace actually used, one per side the edge was read from — not the
-canonical name, which is a published class name the workspace may never use. `skos:notation` carries each
+canonical name, which is a published class name the workspace may never use. `dct:identifier` carries each
 LeanIX relation id, so either workspace record can be found again.
 
 The relationship IRI is content-addressed from the canonical relation name and the two fact sheet ids, not
@@ -486,7 +486,7 @@ elsewhere it deliberately does not shadow it, and neither does this:
     arch:inModel      <…/leanix/acme/model> ;
     skos:prefLabel        "Payments Gateway"@en ;
     skos:altLabel         "payments-gateway"@en ;
-    skos:notation         "a1000000-0000-4000-8000-000000000001" ;
+    dct:identifier        "a1000000-0000-4000-8000-000000000001" ;
     skos:definition       "Authorises and captures card payments." ;
     dct:type              "Application" ;
     dct:created           "2020-06-02T09:30:00Z"^^xsd:dateTime ;
@@ -501,7 +501,7 @@ elsewhere it deliberately does not shadow it, and neither does this:
     lmm:hasSubscription   <…/element/a1000000-…-000000000001/subscription/{digest}> .
 
 <…/element/a1000000-…-000000000001/tag/{digest}>
-    a lmm:Tag ; lmm:tagName "Cloud" ; lmm:tagGroup "Hosting" ; skos:notation "t-cloud" .
+    a lmm:Tag ; lmm:tagName "Cloud" ; lmm:tagGroup "Hosting" ; dct:identifier "t-cloud" .
 
 <…/element/a1000000-…-000000000001/subscription/{digest}>
     a                    lmm:Subscription ;
@@ -517,7 +517,7 @@ elsewhere it deliberately does not shadow it, and neither does this:
 
 | LeanIX | Emitted as |
 |---|---|
-| fact sheet id | `skos:notation` |
+| fact sheet id | `dct:identifier`, as a relation's, a tag's and a diagram's id are ([ADR 0012](../architecture/decisions/0012-source-identifiers.md)) |
 | display name | `skos:prefLabel`, language-tagged |
 | name, when it differs | `skos:altLabel` |
 | description | `skos:definition` |
@@ -714,7 +714,7 @@ See [graph serialization](../architecture/serialization.md).
 | `--emit-stakeholders` | `false` | Mint `arch:Stakeholder` per subscriber and `arch:conceptOwner` from the accountable one |
 | `--emit-skos-labels` | `true` | Emit `skos:prefLabel` and `skos:altLabel` (negatable) |
 | `--label-language` | `en` | BCP-47 tag for the labels |
-| `--emit-skos-notation` | `true` | Emit `skos:notation` (negatable) |
+| `--emit-identifiers` | `true` | Write a fact sheet's, a relation's and a diagram's id as `dct:identifier` (negatable). `--emit-skos-notation`, its name up to 1.3.0, is still accepted in this release |
 
 Plus `--git-provenance`, `--image-ref` and `--run-timestamp`, shared with every other converter
 ([ADR 0008](../architecture/decisions/0008-provenance-prov-o-and-source-commit.md)).
@@ -837,7 +837,7 @@ reference.
     a                          arch:View, arch:Diagram, arch:ModelConcept ;
     arch:inModel           <…/leanix/acme/model> ;
     skos:prefLabel             "Capability map, board edition"@en ;
-    skos:notation              "d1000000-0000-4000-8000-000000000002" ;
+    dct:identifier             "d1000000-0000-4000-8000-000000000002" ;
     dct:type                   "FreeDraw" ;
     dct:created                "2025-11-11T08:30:00Z"^^xsd:dateTime ;
     dct:modified               "2026-07-20T16:45:00Z"^^xsd:dateTime ;
