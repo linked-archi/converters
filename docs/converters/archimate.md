@@ -228,6 +228,68 @@ dropped**, whichever route it takes. The pair is named under what it describes a
 `{element}/property/{digest}`, so a re-conversion names it the same — see
 [Parts of a resource](../architecture/iri-path-shape.md#parts-of-a-resource).
 
+A pair says what its `<property>` says, each `<value>` of it:
+
+- **Each value, once.** A property may give its value once for each language, or several values. The pair has
+  a `schema:value` for each. A value said twice, the same text in the same language, is written once, and one
+  with no text is none.
+- **In its language.** `<value xml:lang="nl">` is `"…"@nl`. A value with no `xml:lang` is plain text:
+  `--label-language` is for names and documentation, not for values.
+- **An amount with its unit.** Where the property's definition is of type `currency`, a value written as a
+  `unit` and a `value` field is the amount in that currency: a `schema:MonetaryAmount` under the pair,
+  `{pair}/value/{digest}`, with the amount as its `schema:value` and the unit as its `schema:currency`. An
+  amount has no language.
+- **Other fields as one text.** Any other value written as `<field>`s is its fields' texts, joined with `, `.
+- **Named by its last value.** The digest is of the property's last value that says something, with its
+  language where it has one. A pair whose value has a language is therefore not named as the same text in no
+  language is.
+
+A property that takes another route — a promoted key, `@id`, `@type`, a link — gives that route its last value,
+as plain text.
+
+For example, converted with `--base https://example.org/la/ --model-id values`:
+
+```xml
+<element identifier="id-bike" xsi:type="Equipment">
+  <name xml:lang="en">City bicycle</name>
+  <properties>
+    <property propertyDefinitionRef="pd-segment">
+      <value xml:lang="en">Tourist</value>
+      <value xml:lang="nl">Toerist</value>
+    </property>
+    <property propertyDefinitionRef="pd-price">
+      <value>
+        <field fieldRef="unit">EUR</field>
+        <field fieldRef="value">450.50</field>
+      </value>
+    </property>
+  </properties>
+</element>
+…
+<propertyDefinition identifier="pd-segment" type="string"><name xml:lang="en">Segment</name></propertyDefinition>
+<propertyDefinition identifier="pd-price" type="currency"><name xml:lang="en">Purchase price</name></propertyDefinition>
+```
+
+```turtle
+<https://example.org/la/model/values/element/id-bike>
+    schema:additionalProperty <https://example.org/la/model/values/element/id-bike/property/bf3d485f1316667b3770>,
+        <https://example.org/la/model/values/element/id-bike/property/72148ad2a871f5e6672f> .
+
+<https://example.org/la/model/values/element/id-bike/property/bf3d485f1316667b3770> a schema:PropertyValue ;
+    schema:propertyID "pd-segment" ;
+    schema:name "Segment" ;
+    schema:value "Tourist"@en, "Toerist"@nl .
+
+<https://example.org/la/model/values/element/id-bike/property/72148ad2a871f5e6672f> a schema:PropertyValue ;
+    schema:propertyID "pd-price" ;
+    schema:name "Purchase price" ;
+    schema:value <https://example.org/la/model/values/element/id-bike/property/72148ad2a871f5e6672f/value/7c7ee91ff2aa977cbde0> .
+
+<https://example.org/la/model/values/element/id-bike/property/72148ad2a871f5e6672f/value/7c7ee91ff2aa977cbde0> a schema:MonetaryAmount ;
+    schema:value "450.50" ;
+    schema:currency "EUR" .
+```
+
 ##### Making a property value a link
 
 By default a promoted property carries a **literal**, which is right for a cost centre and wrong for

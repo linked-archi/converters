@@ -96,9 +96,29 @@ object PartIri {
      *
      * One function for every converter that writes the pair, so a pair is named the same way whichever
      * wrote it.
+     *
+     * A [language] the value is written in is part of what the pair says, after the rest and in lower
+     * case, as a literal carries it: the same text in two languages is two pairs. A value in no language
+     * is keyed without one, so a pair that had none keeps its IRI; a pair with no value has no language.
      */
-    fun propertyValue(owner: IRI, propertyId: String?, name: String?, value: String?, description: String? = null): IRI =
-        part(owner, "property", propertyId, name, value, description)
+    fun propertyValue(
+        owner: IRI,
+        propertyId: String?,
+        name: String?,
+        value: String?,
+        description: String? = null,
+        language: String? = null,
+    ): IRI {
+        val tag = if (value == null) null else language?.trim()?.lowercase()?.ifEmpty { null }
+        return part(owner, "property", propertyId, name, value, description, *listOfNotNull(tag).toTypedArray())
+    }
+
+    /**
+     * The part of the pair [pair] that holds a value of it that is an amount in a currency — a
+     * `schema:MonetaryAmount` —: `{pair}/value/{digest}`, keyed by the amount and the currency. The
+     * segment `value` is the property it hangs on, as `property` is the pair's.
+     */
+    fun propertyAmount(pair: IRI, amount: String, currency: String): IRI = part(pair, "value", amount, currency)
 
     /**
      * A part of [owner] of the given [kind], keyed by [key].

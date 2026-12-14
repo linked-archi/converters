@@ -59,6 +59,8 @@ object LinkedArchiEmitter {
     private val schemaOrgPropertyId = iri("https://schema.org/propertyID")
     private val schemaOrgName2 = iri("https://schema.org/name")
     private val schemaOrgValue = iri("https://schema.org/value")
+    private val schemaOrgMonetaryAmount = iri("https://schema.org/MonetaryAmount")
+    private val schemaOrgCurrency = iri("https://schema.org/currency")
 
     /**
      * Everything a conversion produced: the graph, and the counts describing how it was built.
@@ -1009,12 +1011,27 @@ object LinkedArchiEmitter {
      * new route cannot forget the floor.
      */
     private fun pair(model: Model, subject: IRI, p: ExchangePropertyValue, ctx: IRI) {
-        val b = PartIri.propertyValue(subject, p.propertyDefinitionRef, p.key, p.value)
+        // Named by the property's last value, with its language where it has one: the pair a file that
+        // gives the property one value has always had.
+        val b = PartIri.propertyValue(subject, p.propertyDefinitionRef, p.key, p.value, language = p.lang)
         model.add(subject, schemaOrgAdditionalProperty, b, ctx)
         model.add(b, RDF.TYPE, schemaOrgPropertyValue, ctx)
         p.propertyDefinitionRef?.let { model.add(b, schemaOrgPropertyId, lit(it), ctx) }
         p.key?.let { model.add(b, schemaOrgName2, lit(it), ctx) }
-        p.value?.let { model.add(b, schemaOrgValue, lit(it), ctx) }
+        // Each value the file gives the property is a `schema:value` of the one pair: a text in its
+        // language, and an amount in a currency as a part of the pair that holds both.
+        for (said in p.said) {
+            val currency = said.currency
+            if (currency == null) {
+                model.add(b, schemaOrgValue, said.lang?.let { vf.createLiteral(said.value, it) } ?: lit(said.value), ctx)
+            } else {
+                val amount = PartIri.propertyAmount(b, said.value, currency)
+                model.add(b, schemaOrgValue, amount, ctx)
+                model.add(amount, RDF.TYPE, schemaOrgMonetaryAmount, ctx)
+                model.add(amount, schemaOrgValue, lit(said.value), ctx)
+                model.add(amount, schemaOrgCurrency, lit(currency), ctx)
+            }
+        }
     }
 
     /**

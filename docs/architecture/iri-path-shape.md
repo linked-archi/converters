@@ -69,7 +69,8 @@ an IRI under its **owner**, the resource it belongs to (`PartIri` in `core`):
 | Route cell, the `rdf:List` of `arch-vis:points` | `{link}-points-{i}` | its position, from 0 |
 | Route point, `arch-vis:Point` | `{link}-point-{i}` | its position, from 0 |
 | BPMN label, the `arch-vis:LabelNode` a shape's or edge's `arch-vis:label` names | `{node}-label`, `{link}-label` | nothing: a shape or an edge has one |
-| Property pair, `schema:PropertyValue` (ArchiMate, Structurizr) | `{owner}/property/{digest}` | its id, key, value and description |
+| Property pair, `schema:PropertyValue` (ArchiMate, Structurizr) | `{owner}/property/{digest}` | its id, key, value and description, and its value's language where it has one |
+| Amount of a property pair, `schema:MonetaryAmount` (ArchiMate) | `{pair}/value/{digest}` | the amount and its currency |
 | BPMN extension group | `{element}/extension/{digest}` | everything it holds; a group inside it under the group |
 | Backstage `bs:Link`, status item | `{entity}/link/{digest}`, `{entity}/status/{digest}` | what it says |
 | LeanIX `lmm:Tag` | `{element}/tag/{digest}` | the tag's id; its group and name when it has none |

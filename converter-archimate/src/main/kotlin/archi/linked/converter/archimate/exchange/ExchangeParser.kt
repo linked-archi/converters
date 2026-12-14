@@ -12,7 +12,8 @@ import javax.xml.stream.events.XMLEvent
  * Parses an ArchiMate Model Exchange Format XML file into an [ExchangeModel].
  *
  * Two-pass strategy:
- *   Pass 1 ([parsePropertyDefinitions]): builds a map of propertyDefinition id -> name.
+ *   Pass 1 ([parsePropertyDefinitions]): builds a map of propertyDefinition id -> name, and notes
+ *          which definitions are a `currency`.
  *          Required because <propertyDefinitions> appears AFTER <elements> in the Exchange
  *          XML, so a single-pass stream would not have key names when parsing properties.
  *   Pass 2 ([parseModel]): parses elements, relationships, and views using the resolved map
@@ -74,7 +75,7 @@ object ExchangeParser {
      * own children. Read by depth, in a pass of its own: [parseModel] takes the first `<name>` it meets outside
      * the three sections, which is the model's only where the model has one.
      */
-    private fun parseModelOwn(input: InputStream, propDefNames: Map<String, String>): ModelOwn {
+    private fun parseModelOwn(input: InputStream, propDefNames: PropertyDefinitions): ModelOwn {
         val factory = XMLInputFactory.newInstance().applySecureDefaults()
         val reader = factory.createXMLEventReader(input)
         val names = LangTexts()
@@ -209,25 +210,34 @@ object ExchangeParser {
         return LangString("")
     }
 
-    private fun parsePropertyDefinitions(input: InputStream): Map<String, String> {
+    /**
+     * What a property needs of the property definitions: each one's name, by its identifier, and which
+     * are a `currency` — a value of one written as a `unit` and a `value` field is an amount in that
+     * currency ([parseProperty]).
+     */
+    private class PropertyDefinitions(val names: Map<String, String>, val currencies: Set<String>)
+
+    private fun parsePropertyDefinitions(input: InputStream): PropertyDefinitions {
         val factory = XMLInputFactory.newInstance().applySecureDefaults()
         val reader = factory.createXMLEventReader(input)
         val map = mutableMapOf<String, String>()
+        val currencies = mutableSetOf<String>()
         while (reader.hasNext()) {
             val ev = reader.nextEvent()
             if (ev.isStartElement && ev.asStartElement().name.localPart == "propertyDefinition") {
                 val start = ev.asStartElement()
                 val id = attr(start, "identifier") ?: attr(start, "id")
                 if (id != null) {
+                    if (attr(start, "type") == "currency") currencies.add(id)
                     val name = parsePropertyDefinitionName(reader)
                     if (name != null) map[id] = name
                 }
             }
         }
-        return map
+        return PropertyDefinitions(map, currencies)
     }
 
-    private fun parseModel(input: InputStream, includeViews: Boolean, propDefNames: Map<String, String>): ExchangeModel {
+    private fun parseModel(input: InputStream, includeViews: Boolean, propDefNames: PropertyDefinitions): ExchangeModel {
         val factory = XMLInputFactory.newInstance().applySecureDefaults()
         val reader = factory.createXMLEventReader(input)
 
@@ -298,7 +308,7 @@ object ExchangeParser {
         )
     }
 
-    private fun parseElement(reader: XMLEventReader, start: StartElement, propDefNames: Map<String, String>): ExchangeElement {
+    private fun parseElement(reader: XMLEventReader, start: StartElement, propDefNames: PropertyDefinitions): ExchangeElement {
         val id = requireAttr(start, "identifier", fallback = "id")
         val type = xsiTypeLocal(start)
 
@@ -336,7 +346,7 @@ object ExchangeParser {
         )
     }
 
-    private fun parseRelationship(reader: XMLEventReader, start: StartElement, propDefNames: Map<String, String>): ExchangeRelationship {
+    private fun parseRelationship(reader: XMLEventReader, start: StartElement, propDefNames: PropertyDefinitions): ExchangeRelationship {
         val id = requireAttr(start, "identifier", fallback = "id")
         val type = xsiTypeLocal(start)
 
@@ -387,7 +397,7 @@ object ExchangeParser {
         )
     }
 
-    private fun parseView(reader: XMLEventReader, start: StartElement, propDefNames: Map<String, String>): ExchangeView {
+    private fun parseView(reader: XMLEventReader, start: StartElement, propDefNames: PropertyDefinitions): ExchangeView {
         val id = requireAttr(start, "identifier", fallback = "id")
         val type = xsiTypeLocal(start)
 
@@ -642,11 +652,29 @@ object ExchangeParser {
         return listOf("bold", "italic", "underline").filter { it in words }.joinToString(" ").ifEmpty { null }
     }
 
-    private fun parseProperty(reader: XMLEventReader, start: StartElement, propDefNames: Map<String, String>): ExchangePropertyValue {
+    /**
+     * A property with each `<value>` it has that says something, once: a text in each language, or texts
+     * that are no translations. The last names the property's pair, as it did when it was the only one
+     * kept, and one that says the same text in the same language as one before it is left out.
+     *
+     * A value may be written as fields. The `unit` and the `value` field of a value whose definition is a
+     * `currency` are an amount in that currency, which has no language. Any other fields — a structure's
+     * — have no text of their own: as one, their texts in the file's order with `, ` between them,
+     * whatever the file's layout puts there.
+     *
+     * With no `<value>` at all the value is the `value` attribute, else the text written straight in
+     * `<property>`, as some tools write one.
+     */
+    private fun parseProperty(reader: XMLEventReader, start: StartElement, propDefNames: PropertyDefinitions): ExchangePropertyValue {
         val propertyDefinitionRef = refAttr(start, "propertyDefinitionRef", "propertyDefinition", "propertyDefinitionId")
         val key = attr(start, "key") ?: attr(start, "name")
-            ?: propertyDefinitionRef?.let { propDefNames[it] }
-        var value: String? = attr(start, "value")
+            ?: propertyDefinitionRef?.let { propDefNames.names[it] }
+        val isCurrency = propertyDefinitionRef != null && propertyDefinitionRef in propDefNames.currencies
+        val attribute: String? = attr(start, "value")
+        var own: String? = null
+        var hasValues = false
+        val said = mutableListOf<ExchangeValue>()
+        val seen = HashSet<List<String>>()
 
         val startLocal = start.name.localPart
 
@@ -656,15 +684,27 @@ object ExchangeParser {
                 ev.isStartElement -> {
                     val s = ev.asStartElement()
                     if (s.name.localPart == "value") {
-                        value = readSimpleText(reader, "value").trimOrNull()
+                        hasValues = true
+                        val language = s.getAttributeByName(QName(XML_NS, "lang"))?.value?.trimOrNull()
+                        val read = readValue(reader)
+                        val amount = if (isCurrency) amountOf(read.fields) else null
+                        val text = when {
+                            amount != null -> amount.first
+                            read.fields.isNotEmpty() -> read.fields.map { it.second }.filter { it.isNotEmpty() }.joinToString(", ")
+                            else -> read.text
+                        }.trimOrNull() ?: continue@loop
+                        val lang = if (amount != null) null else language
+                        if (seen.add(listOf(text, lang?.lowercase() ?: "", amount?.second ?: ""))) {
+                            said.add(ExchangeValue(text, lang, amount?.second))
+                        }
                     }
                 }
 
                 ev.isCharacters -> {
                     // Some tools put the value as text directly inside <property>...</property>
-                    if (value == null) {
+                    if (own == null) {
                         val txt = ev.asCharacters().data
-                        if (!txt.isNullOrBlank()) value = txt.trim()
+                        if (!txt.isNullOrBlank()) own = txt.trim()
                     }
                 }
 
@@ -675,7 +715,55 @@ object ExchangeParser {
             }
         }
 
-        return ExchangePropertyValue(propertyDefinitionRef = propertyDefinitionRef, key = key, value = value?.trimOrNull())
+        val last = said.lastOrNull() ?: (attribute ?: own)?.takeUnless { hasValues }?.let { ExchangeValue(it) }
+        return ExchangePropertyValue(
+            propertyDefinitionRef = propertyDefinitionRef,
+            key = key,
+            value = last?.value,
+            lang = last?.lang,
+            currency = last?.currency,
+            values = if (said.size > 1) said else emptyList(),
+        )
+    }
+
+    /** What a `<value>` holds: all its text, and each `<field fieldRef>` that is its child with that field's text, trimmed. */
+    private class ValueRead(val text: String, val fields: List<Pair<String, String>>)
+
+    /** Reads a `<value>` to its end. */
+    private fun readValue(reader: XMLEventReader): ValueRead {
+        val text = StringBuilder()
+        val fields = mutableListOf<Pair<String, String>>()
+        var depth = 0
+        while (reader.hasNext()) {
+            val ev = reader.nextEvent()
+            when {
+                ev.isStartElement -> {
+                    val s = ev.asStartElement()
+                    val field = if (depth == 0 && s.name.localPart == "field") attr(s, "fieldRef") else null
+                    if (field != null) {
+                        val said = readSimpleText(reader, "field")
+                        text.append(said)
+                        fields.add(field to said.trim())
+                    } else {
+                        depth++
+                    }
+                }
+                ev.isCharacters -> text.append(ev.asCharacters().data)
+                ev.isEndElement -> if (depth == 0) break else depth--
+            }
+        }
+        return ValueRead(text.toString(), fields)
+    }
+
+    /**
+     * A value's fields as an amount and its currency: a `value` and a `unit` field that each say
+     * something, and no other. Any other fields are not an amount.
+     */
+    private fun amountOf(fields: List<Pair<String, String>>): Pair<String, String>? {
+        if (fields.size != 2) return null
+        val currency = fields.firstOrNull { it.first == "unit" }?.second?.trimOrNull() ?: return null
+        val amount = fields.firstOrNull { it.first == "value" }?.second?.trimOrNull() ?: return null
+        return amount to currency
     }
 
     private fun parsePropertyDefinitionName(reader: XMLEventReader): String? {

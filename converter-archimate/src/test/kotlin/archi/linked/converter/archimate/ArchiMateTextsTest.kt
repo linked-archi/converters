@@ -219,7 +219,8 @@ class ArchiMateTextsTest {
         assertEquals(setOf("What the rental shop runs on.@en", "Waar de verhuur op draait.@nl"), texts(model, iri("model"), SKOS.DEFINITION))
         val pair = model.filter(iri("model"), schema("additionalProperty"), null).objects().single() as Resource
         assertEquals(setOf("owner"), texts(model, pair, schema("name")))
-        assertEquals(setOf("Front office"), texts(model, pair, schema("value")))
+        // Its value in the language the file writes it in.
+        assertEquals(setOf("Front office@en"), texts(model, pair, schema("value")))
         assertEquals(setOf("p-owner"), texts(model, pair, schema("propertyID")))
         // In the model's graph, with its name.
         val graphs = model.filter(iri("model"), null, null).filter { it.predicate == SKOS.DEFINITION || it.predicate == schema("additionalProperty") }.map { it.context }.toSet()

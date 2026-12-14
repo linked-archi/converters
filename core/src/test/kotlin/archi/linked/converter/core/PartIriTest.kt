@@ -74,6 +74,33 @@ class PartIriTest {
     }
 
     @Test
+    fun `a pair's value in a language is keyed with it, in lower case, and one in none as before`() {
+        val owner = vf.createIRI("https://example.org/m/c3")
+        // The key `24:https://example.org/m/c3;8:property;-;6:Colour;3:Red;-;`, and the same with `2:en;` after it.
+        val plain = PartIri.propertyValue(owner, null, "Colour", "Red")
+        val english = PartIri.propertyValue(owner, null, "Colour", "Red", language = "en")
+        assertEquals("https://example.org/m/c3/property/89c29bbb38221f42b53c", plain.stringValue())
+        assertEquals("https://example.org/m/c3/property/6e04cf8caae4501f1887", english.stringValue())
+        assertEquals(english, PartIri.propertyValue(owner, null, "Colour", "Red", language = " EN "))
+        assertNotEquals(english, PartIri.propertyValue(owner, null, "Colour", "Red", language = "nl"))
+        assertEquals(plain, PartIri.propertyValue(owner, null, "Colour", "Red", language = " "))
+        // A pair with no value has no language.
+        assertEquals(PartIri.propertyValue(owner, null, "Colour", null), PartIri.propertyValue(owner, null, "Colour", null, language = "en"))
+    }
+
+    @Test
+    fun `an amount in a currency is a part of its pair, keyed by both`() {
+        val owner = vf.createIRI("https://example.org/m/c3")
+        // The pair is named as one that says the amount as text.
+        val pair = PartIri.propertyValue(owner, null, "Budget", "450.50")
+        assertEquals("https://example.org/m/c3/property/4c8e89d7f6467583e51e", pair.stringValue())
+        // The key `54:https://example.org/m/c3/property/4c8e89d7f6467583e51e;5:value;6:450.50;3:EUR;`.
+        assertEquals("${pair.stringValue()}/value/855edcdc1fb9312c297b", PartIri.propertyAmount(pair, "450.50", "EUR").stringValue())
+        assertNotEquals(PartIri.propertyAmount(pair, "450.50", "EUR"), PartIri.propertyAmount(pair, "450.50", "USD"))
+        assertNotEquals(PartIri.propertyAmount(pair, "450.50", "EUR"), PartIri.propertyAmount(pair, "450.5", "EUR"))
+    }
+
+    @Test
     fun `the key's parts cannot run into each other`() {
         assertNotEquals(PartIri.part(element, "tag", "ab", "c"), PartIri.part(element, "tag", "a", "bc"))
         assertNotEquals(PartIri.part(element, "tag", null, "x"), PartIri.part(element, "tag", "", "x"))

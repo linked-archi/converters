@@ -5,10 +5,38 @@ data class LangString(
     val lang: String? = null
 )
 
+/**
+ * A property: the definition it names, its key and what it says.
+ *
+ * A file may give one property several `<value>`s — a text in each language, or texts that are no
+ * translations. [value], [lang] and [currency] are the last's, which names the property's pair, as it did
+ * when the last was the only one kept; [values] is every one, in the file's order, where there are
+ * several. [said] is what to write either way.
+ */
 data class ExchangePropertyValue(
     val propertyDefinitionRef: String? = null,
     val key: String? = null,
-    val value: String? = null
+    val value: String? = null,
+    /** The language of [value] (`xml:lang`), where the file gives it one. */
+    val lang: String? = null,
+    /** The currency of [value], where the file writes it as an amount with its unit. */
+    val currency: String? = null,
+    val values: List<ExchangeValue> = emptyList(),
+) {
+    /** Each value the property says: [values], or the one it has. */
+    val said: List<ExchangeValue>
+        get() = values.ifEmpty { listOfNotNull(value?.let { ExchangeValue(it, lang, currency) }) }
+}
+
+/**
+ * One `<value>` of a property: its text, trimmed, its language where the file gives it one, and its
+ * currency where it is an amount written with its unit — the `unit` and `value` fields of a value whose
+ * definition is a `currency`, when [value] is the amount.
+ */
+data class ExchangeValue(
+    val value: String,
+    val lang: String? = null,
+    val currency: String? = null,
 )
 
 /**

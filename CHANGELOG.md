@@ -32,6 +32,26 @@ file writes it.
   nodes, and core-vis nests nothing in a `LabelNode`. It was a `LabelNode` with nodes in it.
 - **A node's text is its first `<label>`**, where it was its last.
 
+### Changed — ArchiMate: a property keeps each of its values, a value its language, an amount its currency
+
+What a `<property>` says reaches its `schema:PropertyValue` pair whole, as la-gram's import of the same file
+writes it ([How each property key is emitted](docs/converters/archimate.md#how-each-property-key-is-emitted)).
+
+- **Each `<value>` of a property.** A property with several, a text in each language or several texts, kept its
+  last. The pair now has a `schema:value` for each, once, and is named by the last that says something. A
+  reader that takes a pair to have one value finds several where the file gives several.
+- **A value in its language**: `schema:value "Tourist"@en` for `<value xml:lang="en">`, where it was plain
+  text. A value with no `xml:lang` stays plain. **A pair whose value has a language gets a new IRI**: the
+  language is part of what names it. Most tools write `xml:lang` on every value, so most pairs of a model
+  converted before are renamed by a reconversion. A reader that matches a value as plain text needs the
+  language, or `str()`.
+- **An amount with its unit.** A value of a `currency` property written as a `unit` and a `value` field is a
+  `schema:MonetaryAmount` under the pair, `{pair}/value/{digest}`, with the amount as its `schema:value` and
+  the unit as its `schema:currency`.
+- **A value in other fields** is its fields' texts joined with `, `. A value in fields was the text between
+  its tags, as the file's layout left it.
+- A property promoted to a predicate, `@id`, `@type` and a link take the last value as plain text, as before.
+
 ### Changed — **breaking**, all converters: an identifier a source gives is a `dcterms:identifier`, and no longer a `skos:notation`
 
 What a source identifies a thing by is kept as a statement of its own, under one term, so that a file written
