@@ -273,6 +273,10 @@ object LinkedArchiEmitter {
             add(model, fIri, RDF.TYPE, iri(config.nsCore, "Folder"), ctxModel)
             // In the language its label is in, where the file says; plain text where it says none, as before.
             model.add(fIri, schemaOrgName, folder.nameLang?.let { vf.createLiteral(folder.name, it) } ?: lit(folder.name), ctxModel)
+            // Each other label is a name of it too, in its language: the first names the IRI, none is dropped.
+            for (other in folder.otherNames) {
+                model.add(fIri, schemaOrgName, other.lang?.let { vf.createLiteral(other.value, it) } ?: lit(other.value), ctxModel)
+            }
             add(model, fIri, SKOS.NOTATION, lit(folder.id), ctxModel)
             // Its notation is its path, which names its IRI; the identifier the file gives its `<item>` is its own.
             folder.identifier?.let { if (identifiedFolders.add(fIri)) add(model, fIri, DCTERMS.IDENTIFIER, lit(it), ctxModel) }

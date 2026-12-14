@@ -19,6 +19,10 @@ file writes it.
 - **A folder is named in its label's language**: `schema:name "Business"@en` where the file says
   `<label xml:lang="en">`, plain text where it says no language, as before. A reader that matches a folder's
   name as plain text needs the language, or `str()`.
+- **Each label of a folder is a name of it.** A folder's `<item>` may give a `<label>` once for each language;
+  the first was kept and the others dropped. Each is now a `schema:name` in its language, the first in each.
+  The first label still names the folder's IRI and its `skos:notation`. A reader that takes a folder to have
+  one name finds several where the file gives several: pick one by its language.
 - **What a line says.** A connection with no `relationshipRef` keeps its first `<label>` as its
   `skos:prefLabel`, as a note does.
 - **An end the file gives.** A connection's `<sourceAttachment>` and `<targetAttachment>` are its route's

@@ -67,7 +67,9 @@ The model's own `<properties>` are written on the model resource by the routes a
 and its documentation.
 
 A folder — an `<item>` of `<organizations>` that has a `<label>` — is named by its first label: its
-`schema:name`, in that label's language where the file says one, plain text where it says none.
+`schema:name`, in that label's language where the file says one, plain text where it says none. Each other
+label is a `schema:name` of the folder too, in its language, the first in each language; the first label alone
+names the folder's IRI and its path.
 
 ## Identifiers
 

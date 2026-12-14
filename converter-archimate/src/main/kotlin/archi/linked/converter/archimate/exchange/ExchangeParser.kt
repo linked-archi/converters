@@ -146,6 +146,12 @@ object ExchangeParser {
                                 folderStack.addLast(OpenFolder(label, identifier))
                             }
                         }
+                        // A label after the one the folder is named by: another name of it, in its language.
+                        // An item's labels come before its items, so the folder open here is the label's.
+                        "label" -> if (inOrganizations) {
+                            val other = parseLangString(reader, s, "label")
+                            folderStack.lastOrNull()?.takeIf { it.label.value.isNotEmpty() }?.names?.add(other)
+                        }
                     }
                 }
                 ev.isEndElement -> {
@@ -162,6 +168,7 @@ object ExchangeParser {
                                 val folder = ExchangeFolder(
                                     id = slug, name = label, children = open.children, memberRefs = open.members,
                                     nameLang = open.label.lang,
+                                    otherNames = open.names.texts.drop(1),
                                     identifier = open.identifier,
                                 )
                                 if (folderStack.isEmpty()) roots.add(folder)
@@ -175,10 +182,14 @@ object ExchangeParser {
         return result to roots
     }
 
-    /** A folder being read: the label it is named by, with its language, its identifier, and what it holds so far. */
+    /**
+     * A folder being read: the label it is named by, with its language, its identifier, and what it holds so far.
+     * [names] has each label once a language, the first in each, the one it is named by first.
+     */
     private class OpenFolder(val label: LangString, val identifier: String? = null) {
         val children = mutableListOf<ExchangeFolder>()
         val members = mutableListOf<String>()
+        val names = LangTexts().apply { add(label) }
     }
 
     private fun String.slugify(): String =

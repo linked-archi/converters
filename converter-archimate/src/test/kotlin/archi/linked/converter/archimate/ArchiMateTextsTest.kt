@@ -27,7 +27,7 @@ import java.time.OffsetDateTime
  * - a name and a documentation once for each language, the first in each; a text with no `xml:lang` in
  *   `--label-language`; a text that says nothing none at all;
  * - the model's own documentation and properties, beside its name;
- * - a folder's name in the language its label is in;
+ * - a folder's name in the language its label is in, and each of its other labels a name too;
  * - the text of a line that draws no relationship;
  * - a connection's ends where the file gives them, in place of those worked out;
  * - a `Label` that holds nodes, which is the group it draws.
@@ -79,10 +79,17 @@ class ArchiMateTextsTest {
             <item>
               <label xml:lang="nl">Bedrijf</label>
               <label xml:lang="en">Business</label>
+              <label xml:lang="nl">Zaken</label>
               <item identifierRef="e-desk"/>
             </item>
             <item>
               <label>Other</label>
+              <label>Rest</label>
+              <item>
+                <label xml:lang="en">Workshop</label>
+                <label xml:lang="nl">Werkplaats</label>
+                <item identifierRef="e-unnamed"/>
+              </item>
               <item identifierRef="e-plain"/>
             </item>
           </organizations>
@@ -222,8 +229,21 @@ class ArchiMateTextsTest {
     @Test
     fun `a folder is named in its label's language, and in none where the file says none`() {
         val model = convert()
-        assertEquals(setOf("Bedrijf@nl"), texts(model, iri("folder/bedrijf"), schema("name")))
+        assertTrue(model.contains(iri("folder/bedrijf"), schema("name"), vf.createLiteral("Bedrijf", "nl")))
+        assertTrue(model.contains(iri("folder/other"), schema("name"), vf.createLiteral("Other")))
+    }
+
+    @Test
+    fun `each label of a folder is a name of it, the first in each language, and the first names its IRI`() {
+        val model = convert()
+        // `Zaken` is a second label in Dutch, and `Rest` a second in no language: the first in each is kept.
+        assertEquals(setOf("Bedrijf@nl", "Business@en"), texts(model, iri("folder/bedrijf"), schema("name")))
         assertEquals(setOf("Other"), texts(model, iri("folder/other"), schema("name")))
+        // A folder in a folder has its own labels, and its path is named by the first of each.
+        assertEquals(setOf("Workshop@en", "Werkplaats@nl"), texts(model, iri("folder/other--workshop"), schema("name")))
+        assertEquals(setOf("other--workshop"), texts(model, iri("folder/other--workshop"), SKOS.NOTATION))
+        val folders = model.filter(null, RDF.TYPE, vf.createIRI(CORE_NS, "Folder")).subjects()
+        assertEquals(setOf<Resource>(iri("folder/bedrijf"), iri("folder/other"), iri("folder/other--workshop")), folders)
     }
 
     @Test

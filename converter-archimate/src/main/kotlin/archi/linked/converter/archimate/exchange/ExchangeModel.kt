@@ -125,6 +125,8 @@ data class ExchangeFolder(
     val memberRefs: List<String> = emptyList(),  // ordered element/relationship/view ids
     /** The `xml:lang` of the `<label>` the folder is named by, when the file gives one. */
     val nameLang: String? = null,
+    /** Its other `<label>`s, each a name in a language the ones before it are not in, in the file's order. */
+    val otherNames: List<LangString> = emptyList(),
     /** The folder's own identifier, when the file gives its `<item>` one. */
     val identifier: String? = null,
 )
