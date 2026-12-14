@@ -43,7 +43,7 @@ data class ConversionOptions(
      *
      * The alternative — minting `lmm:completion` — was rejected: `lmm:` is a published namespace this
      * converter reads rather than owns, so an undeclared term in it is one a reader cannot dereference and
-     * one a future upstream release could redefine. See `todo/UPSTREAM-REQUEST-leanix-attributes.md`.
+     * one a future upstream release could redefine.
      */
     val nsVocab: String? = null,
     /**

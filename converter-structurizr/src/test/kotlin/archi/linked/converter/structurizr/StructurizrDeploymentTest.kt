@@ -235,7 +235,7 @@ class StructurizrDeploymentTest {
      * `structurizr:Deployment` constrains `arch:source` to `c4:Container` and `structsh:DeploymentShape`
      * enforces it, so emitting one would make correct input produce a graph that fails its own
      * validation. A silent omission is indistinguishable from a workspace that had none, which is what
-     * the report is for. The fix is upstream — see `todo/UPSTREAM-ISSUES-meta.md`.
+     * the report is for. The fix is upstream.
      */
     @Test
     fun `a software system instance is reported rather than emitted`() {

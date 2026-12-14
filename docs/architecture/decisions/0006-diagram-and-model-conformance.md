@@ -189,7 +189,7 @@ subject. Its views also gain `arch:View` alongside `arch:Diagram`, matching ever
   substrings against PlantUML's own diagram class simple names and falls back to `DiagramType.CLASS`,
   so a rename in the PlantUML library reclassifies diagrams silently, and a misfire previously produced
   a string nobody read. It now produces a false conformance claim that SHACL will act on. Every diagram
-  kind is therefore pinned by a test, which `todo/ANALYSIS-converter-gaps.md` had already asked for on
+  kind is therefore pinned by a test, which an earlier gap analysis had already asked for on
   weaker grounds.
 - **ArchiMate now reads `viewpoint=`** from the Exchange XML, which it parsed nowhere before despite
   every source file carrying it. ArchiMate viewpoint names map to `amvp:` individuals by the
@@ -220,8 +220,7 @@ its *own* namespace, so one framework has as many IRIs as there are versions, an
 `prov:wasRevisionOf` or `owl:priorVersion` links between the metamodels either.
 
 Nothing on the converter side can fix that; a consumer needs
-`VALUES ?mm { ammm:ArchiMate3.2 am4mm:ArchiMate4 }` until it is fixed upstream. Filed as issue 6 in
-[`todo/UPSTREAM-ISSUES-meta.md`](../../../todo/UPSTREAM-ISSUES-meta.md).
+`VALUES ?mm { ammm:ArchiMate3.2 am4mm:ArchiMate4 }` until it is fixed upstream. Filed as issue 6.
 
 ## Example
 

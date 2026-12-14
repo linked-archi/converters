@@ -393,11 +393,11 @@ with no name is still a person: it identifies them, which is the harder half, an
 omitted.
 
 This does **not** yet join a git author to a Backstage `User` or a LeanIX stakeholder as one node. Those are
-model-scoped IRIs and reconciling them is a separate decision — see
-`todo/UPSTREAM-REQUEST-provenance-source-identity.md`. `schema:email` is what makes the join expressible.
+model-scoped IRIs and reconciling them is a separate decision. `schema:email` is what makes the join
+expressible.
 
 A source that is not a file at a commit — a LeanIX or Backstage API snapshot — needs a different shape,
-which is not yet decided. See `todo/converters-provenance-doc-recommendations.md`, item B.
+which is not yet decided.
 
 ### 6. Git facts come from CI and the checkout, off by default
 

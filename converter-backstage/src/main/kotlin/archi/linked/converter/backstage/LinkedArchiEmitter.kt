@@ -928,8 +928,7 @@ class LinkedArchiEmitter(
      *
      * Nothing is invented in `bs:` either. That namespace is a published document this converter
      * reads and does not own, so `bs:gitlabProjectSlug` would look like part of the Backstage
-     * ontology while nothing declared its meaning. The term is asked for upstream instead — see
-     * `todo/UPSTREAM-REQUEST-backstage-annotations.md`.
+     * ontology while nothing declared its meaning. The term is asked for upstream instead.
      */
     private fun emitUnmappedAnnotation(
         mb: ModelBuilder,
@@ -1379,7 +1378,7 @@ class LinkedArchiEmitter(
      *
      * **No `bs:` term exists for any of this**, and none is invented. The ontology publishes nothing for
      * `status`, so the whole structure hangs off `--ns-vocab`; without one, the items are reported and
-     * dropped. That gap is filed upstream — see `todo/UPSTREAM-REQUEST-backstage-kinds-and-status.md`.
+     * dropped. That gap is filed upstream.
      *
      * Only a catalog API dump carries this, so for an authored descriptor the loop does not run.
      */

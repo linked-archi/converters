@@ -336,7 +336,7 @@ object PublishedAssets {
      * navigation metadata, so loading it during validation costs a fetch to add nothing. Add with
      * `--ontology uml-metamodel` when the merged graph is meant to be browsable by language.
      *
-     * One per version, which is the whole of issue 6 in `todo/UPSTREAM-ISSUES-meta.md`: ArchiMate
+     * One per version, which is the whole of upstream issue 6: ArchiMate
      * has two and nothing upstream relates them, so "every ArchiMate model" is not yet a single query.
      */
     val UML_METAMODEL = Asset("uml-metamodel", "$BASE/uml/metamodel", "UML 2.5.1 metamodel manifest")

@@ -540,7 +540,7 @@ class LinkedArchiEmitter(
      * The consequence is worth stating plainly: an unmapped custom element is covered by **no** label
      * shape, so nothing checks that it has a name. That is the honest residue of a construct the
      * vocabulary does not reach, and it is why the omission is reported rather than papered over.
-     * Filed upstream as issue 8 in `todo/UPSTREAM-ISSUES-meta.md`.
+     * Filed upstream as issue 8.
      */
     private fun elementClass(
         elem: C4Element,

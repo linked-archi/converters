@@ -34,10 +34,9 @@ object Conformance {
      * for why those converters load UML and C4 shapes.
      *
      * These are version-specific on purpose: a model conforms to ArchiMate 3.2, not to ArchiMate in
-     * general. Grouping them by language needs an upstream fix — issue 6 in
-     * `todo/UPSTREAM-ISSUES-meta.md` — because each version's manifest declares
-     * `arch:basedOnFramework` against a Framework individual minted in its own namespace, so the
-     * language-level hop resolves to two unrelated IRIs.
+     * general. Grouping them by language needs an upstream fix — issue 6 — because each version's
+     * manifest declares `arch:basedOnFramework` against a Framework individual minted in its own
+     * namespace, so the language-level hop resolves to two unrelated IRIs.
      */
     object Metamodels {
         /** UML 2.5.1 — emitted by `plantuml2linkedarchi`. */
@@ -86,8 +85,7 @@ object Conformance {
          * The v3 metamodel individual, for a workspace still on Meta Model v3.
          *
          * Reserved rather than emitted: `leanix/v3/onto#` is published but no v3 *manifest* is, so this
-         * IRI has nothing behind it yet and the converter never emits it. Recorded in
-         * `todo/UPSTREAM-REQUEST-leanix-attributes.md`.
+         * IRI has nothing behind it yet and the converter never emits it.
          */
         const val LEANIX_V3 = "$BASE/leanix/v3/metamodel#LeanIXv3"
     }

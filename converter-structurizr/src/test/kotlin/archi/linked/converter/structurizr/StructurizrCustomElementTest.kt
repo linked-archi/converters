@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
  * Nothing is invented: `c4:` and `structurizr:` are published documents this converter reads and does
  * not own, and unlike LeanIX — which can fall back to the published `lmm:FactSheet` root — C4 declares
  * no root class to fall back to. So the element keeps the core classes, its own token goes on
- * `dct:type`, and the run says so. See issue 8 in `todo/UPSTREAM-ISSUES-meta.md`. Its relationships are
+ * `dct:type`, and the run says so (upstream issue 8). Its relationships are
  * the core's Association, because C4's Using relates C4's elements only.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

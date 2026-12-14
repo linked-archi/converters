@@ -80,8 +80,7 @@ class LinkedArchiVocab(vf: ValueFactory, nsCore: String, nsCoreVis: String) {
      * `…/archimate3/metamodel#ArchiMate3.2`. This is what makes "every C4 model in the merged graph" a
      * one-hop query rather than an inspection of the element types inside each model.
      *
-     * Version-level by design, and not yet groupable into a language: see issue 6 in
-     * `todo/UPSTREAM-ISSUES-meta.md`.
+     * Version-level by design, and not yet groupable into a language (upstream issue 6).
      */
     val modelConformsToMetamodel: IRI = vf.createIRI(nsCore, "modelConformsToMetamodel")
 

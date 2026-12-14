@@ -261,7 +261,7 @@ class StructurizrParser(
      * Left out rather than emitted, following what the LeanIX converter does with a lifecycle phase
      * the ontology declares no stage for. Reported rather than logged, because a silent omission is
      * indistinguishable from a workspace that had none. The fix is upstream: widen the domain to
-     * include `c4:SoftwareSystem` — see `todo/UPSTREAM-ISSUES-meta.md`.
+     * include `c4:SoftwareSystem`.
      */
     private fun reportUnexpressibleInstances(node: JsonObject, nodeId: String) {
         val count = node.getAsJsonArray("softwareSystemInstances")?.size() ?: 0

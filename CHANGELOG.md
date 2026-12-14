@@ -1089,7 +1089,7 @@ Details:
 - Additive: no IRI changes, no triple removed. A consumer that inferred membership from the graph or the
   IRI keeps working.
 
-This is the first step of `todo/PROPOSAL-source-scoped-graphs.md`, and the prerequisite for the rest:
+This is the first step towards source-scoped graphs, and the prerequisite for the rest:
 once the semantic graph is partitioned per input, the named graph can no longer imply membership, so
 membership has to be a statement first.
 
@@ -1263,8 +1263,7 @@ The repository is typed `prov:Collection` and not also `prov:Entity` — PROV-O 
 so a reasoner sees both while that query returns files.
 
 The repository is also part of the source entity's IRI, not only of its triples; see the namespace change
-above. Raised downstream as `todo/UPSTREAM-REQUEST-provenance-source-identity.md`, with the reasoning and
-the options considered in `todo/PROPOSAL-provenance-source-identity.md`.
+above. Raised downstream.
 
 ### Added — a catalog API dump's `relations` and `status` are read
 
@@ -1296,7 +1295,7 @@ node rather than flat properties, because a level and a message on the entity lo
 Without a namespace the items are reported and dropped. The nested `error` object is not read: its shape is
 not fixed upstream and a stack trace is not an architectural fact.
 
-**Filed upstream.** `todo/UPSTREAM-REQUEST-backstage-kinds-and-status.md` asks the `bs:` ontology for a
+**Filed upstream.** The request asks the `bs:` ontology for a
 `status` vocabulary, for classes for `Template` and `Location` — or for an explicit statement that they are
 out of scope, since silence and omission currently look the same — and for `bs:label`'s intended pattern to
 be made explicit.
@@ -1852,8 +1851,7 @@ so a prefixed key requires a declared prefix.
 
 **No term is minted in `bs:`.** The namespace is a published document this converter reads and does not
 own. The live ontology declares `bs:gitlabUserId` and no GitLab project slug, so `gitlab.com/project-slug`
-has no term to map to. Requested upstream in
-[`todo/UPSTREAM-REQUEST-backstage-annotations.md`](todo/UPSTREAM-REQUEST-backstage-annotations.md).
+has no term to map to. Requested upstream.
 
 **Unresolved keys are reported.** Once per run, grouped by cause, since the three causes have different
 remedies:
@@ -1866,7 +1864,7 @@ remedies:
 
 Grouped by key rather than by entity, so one annotation on forty components produces one message.
 
-**Correction to `todo/UPSTREAM-REQUESTS.md` §4.** `backstage.io/source-location` is mapped, and was
+**Correction to an earlier report.** `backstage.io/source-location` is mapped, and was
 mapped in the build that report measured. Its absence from the artifact indicates that no converted
 entity set the annotation.
 
@@ -2009,8 +2007,7 @@ repository-relative path and the author are still recorded.
 its bare file name. The previous value composed into a blob URL resolving to the repository root. Its
 `dct:source` is unchanged, since `SourceRef.identity` falls back to the file name.
 
-Raised downstream as items 1 and 3 of `todo/UPSTREAM-REQUESTS.md`; see
-`todo/PROPOSAL-backstage-provenance.md` for the full analysis. Regression test: over a multi-file run,
+Raised downstream. Regression test: over a multi-file run,
 the count of distinct `dct:source` values equals the count of source entities, and each entity reports
 the file its own IRI is minted from.
 
@@ -2107,8 +2104,8 @@ would be a guess about a directory layout the converter never saw.
 Output conforms to the whole decision shape set, verified against `arch-decision-shapes` 0.2.0.
 `adsh:AcceptedDecisionSelectionShape` used to report on every accepted ADR — a Structurizr ADR has no
 options to name, and minting an `ad:Option` to satisfy the shape would assert that alternatives were
-weighed when the graph has no idea whether they were. That was raised as issue 9 in
-`todo/UPSTREAM-ISSUES-meta.md` and fixed upstream: the shape now fires only on a decision that records
+weighed when the graph has no idea whether they were. That was raised as issue 9
+and fixed upstream: the shape now fires only on a decision that records
 candidate options with `ad:hasAlternative`, so a record listing alternatives and no outcome still fails
 while a lifted prose ADR is out of scope. Both fixes this project proposed were rejected in favour of
 that one, for reasons kept in the issue.
@@ -2153,7 +2150,7 @@ shape could constrain it, which is the objection ADR 0006 turns on.
 
 The consequence is stated rather than hidden: an unmapped custom element is covered by **no** shape, so
 nothing checks that it has a name. Each unmapped kind is reported once per run with the option that
-fixes it, and the gap is filed upstream as issue 8 in `todo/UPSTREAM-ISSUES-meta.md`, which proposes
+fixes it, and the gap is filed upstream as issue 8, which proposes
 `structurizr:CustomElement` plus a label shape in the extension's own shape set.
 
 **`metadata` is the type token.** `element "Amazon S3" "Infrastructure"` puts `Infrastructure` there,
@@ -2435,8 +2432,7 @@ Two constructs are reported rather than emitted, and both are named out loud bec
 indistinguishable from a workspace that had none:
 
 - **Software system instances.** `structurizr:Deployment` constrains its source to `c4:Container`, so
-  emitting one would make correct input produce a graph that fails its own validation. See
-  [`todo/UPSTREAM-ISSUES-meta.md`](todo/UPSTREAM-ISSUES-meta.md) issue 7.
+  emitting one would make correct input produce a graph that fails its own validation (upstream issue 7).
 - **Relationships drawn between instances** have their endpoints redirected onto the containers those
   instances instantiate. Since an instance is a relationship here, leaving them alone would point
   `arch:source` at a `structurizr:Deployment` instead of an `arch:Element`, which the core endpoint
@@ -2784,10 +2780,8 @@ shape can check it: the two ends need not share a *class* — an `Organization` 
 `OrganizationUnit` — so the rule is about the workspace's own type token, which only the export carries. The
 converter warns, naming both types, and emits the edge as declared.
 
-All seven requests in [UPSTREAM-REQUEST-leanix-attributes.md](todo/UPSTREAM-REQUEST-leanix-attributes.md)
-closed upstream on 2026-08-16; the file is kept as a record of what shipped and how it differed from what was
-asked. The only fallback path left is a relation a *workspace* invented, which no published vocabulary could
-cover.
+All seven requests made upstream for LeanIX attributes closed on 2026-08-16. The only fallback path left is a
+relation a *workspace* invented, which no published vocabulary could cover.
 
 See [the LeanIX converter](docs/converters/leanix.md), [pulling a workspace](docs/leanix/pull.md) and
 [the export format](docs/leanix/export-format.md).
@@ -2970,8 +2964,7 @@ What each converter did before, and does now:
 
 A merged graph can now answer "every C4 model" or "every sequence diagram, whatever produced it" with a
 one-hop query and no reasoning. It cannot yet answer "every ArchiMate model *regardless of version*" —
-that needs one shared `arch:Framework` IRI per language upstream, filed as issue 6 in
-[`todo/UPSTREAM-ISSUES-meta.md`](todo/UPSTREAM-ISSUES-meta.md).
+that needs one shared `arch:Framework` IRI per language upstream, filed as issue 6.
 
 Four details worth knowing:
 

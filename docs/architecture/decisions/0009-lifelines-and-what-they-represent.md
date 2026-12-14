@@ -292,6 +292,5 @@ SELECT ?message ?component WHERE {
   grounds that a lifeline is a UML metaclass instance and `archvis:` holds geometry — but it is genuinely
   arguable, and the `archvis:archElement` retarget in step 5 crosses the boundary either way.
 - **`uml:ConnectableElement` is missing upstream**, and `uml:represents` narrows to `Property` while its
-  own prose says Property, Port or Parameter. Not filed in
-  [`todo/UPSTREAM-ISSUES-meta.md`](../../../todo/UPSTREAM-ISSUES-meta.md); it would make the range
+  own prose says Property, Port or Parameter. Not filed upstream; it would make the range
   guidance match the specification and give the shape a class it could actually check.

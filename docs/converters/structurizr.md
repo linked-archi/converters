@@ -160,7 +160,7 @@ Two consequences:
 - **Software system instances are not emitted.** `structurizr:Deployment` constrains its
   source to `c4:Container`, so emitting one would make correct input produce a graph that
   fails its own validation. Each is reported rather than dropped silently. The fix is
-  upstream — see `todo/UPSTREAM-ISSUES-meta.md`.
+  upstream.
 - **A relationship drawn between two instances lands on the containers.** Structurizr draws
   deployment-view relationships between instances, and an instance is a relationship here,
   so its endpoints are redirected onto the containers they instantiate. Which instance is
@@ -197,7 +197,7 @@ enumerates the four level classes rather than targeting `arch:Element`, delibera
     Because no shape targets `arch:Element`, nothing checks that a custom element has a name —
     where an unnamed container is reported. That is the honest residue of a construct the
     vocabulary does not reach, which is why the run reports it rather than passing it over.
-    Filed upstream as issue 8 in `todo/UPSTREAM-ISSUES-meta.md`.
+    Filed upstream as issue 8.
 
 `metadata` is the type token. `element "Amazon S3" "Infrastructure"` puts `Infrastructure`
 there, and Structurizr renders it where a C4 element shows `[Container: Spring Boot]` — it is the

@@ -198,8 +198,7 @@ enum class C4ElementType {
      * The same call the LeanIX converter makes for a fact sheet type its ontology does not declare.
      *
      * So a custom element carries the core classes, the author's own token on `dct:type`, and a report
-     * naming `--type-mapping` as the way to give it a real class. Filed upstream as issue 8 in
-     * `todo/UPSTREAM-ISSUES-meta.md`.
+     * naming `--type-mapping` as the way to give it a real class. Filed upstream as issue 8.
      */
     CUSTOM,
 }
