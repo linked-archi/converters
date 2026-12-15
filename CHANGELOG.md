@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 — 2026-12-15
 
 ### Changed — ArchiMate: every name in its language, the model's own texts, a line's label and its given ends
 
