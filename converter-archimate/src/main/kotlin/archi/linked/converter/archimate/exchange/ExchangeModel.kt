@@ -147,7 +147,8 @@ data class ExchangeViewConnection(
 )
 
 data class ExchangeFolder(
-    val id: String,           // minted slug, e.g. "strategy--to-capabilities"
+    val id: String,           // minted slug, e.g. "strategy--to-capabilities"; `untitled`, `untitled-2` for a folder with no name
+    /** Its first label that says something; empty for a folder with no name. */
     val name: String,
     val children: List<ExchangeFolder> = emptyList(),
     val memberRefs: List<String> = emptyList(),  // ordered element/relationship/view ids

@@ -273,8 +273,11 @@ object LinkedArchiEmitter {
         fun emitFolder(folder: ExchangeFolder, parentIri: IRI?) {
             val fIri = folderIri(folder.id)
             add(model, fIri, RDF.TYPE, iri(config.nsCore, "Folder"), ctxModel)
-            // In the language its label is in, where the file says; plain text where it says none, as before.
-            model.add(fIri, schemaOrgName, folder.nameLang?.let { vf.createLiteral(folder.name, it) } ?: lit(folder.name), ctxModel)
+            // In the language its label is in, where the file says; plain text where it says none, as before. A folder
+            // with no name has none: no label of its says anything.
+            if (folder.name.isNotEmpty()) {
+                model.add(fIri, schemaOrgName, folder.nameLang?.let { vf.createLiteral(folder.name, it) } ?: lit(folder.name), ctxModel)
+            }
             // Each other label is a name of it too, in its language: the first names the IRI, none is dropped.
             for (other in folder.otherNames) {
                 model.add(fIri, schemaOrgName, other.lang?.let { vf.createLiteral(other.value, it) } ?: lit(other.value), ctxModel)

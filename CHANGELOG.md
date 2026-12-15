@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Changed — ArchiMate: a folder with no name is a folder, and an item with no label leaves its neighbours alone
+
+- **A folder with no name.** An `<item>` of `<organizations>` that names nothing and none of whose `<label>`s
+  says anything — every label empty, as some tools write all their folders, or no label at all — was no folder:
+  what it listed was in no folder. It is a folder now, holding what it holds, with no `schema:name`. Its part of
+  the path is its place among the folders with no name beside it: `folder/untitled`, then `folder/untitled-2`,
+  and one in *Business* is `folder/business--untitled`; its `skos:notation` is that path. la-gram's import names
+  it the same way.
+- **A folder is named by its first label that says something**, where it was named by its first label: an item
+  whose English label is empty and whose Dutch label is *Zaken* is the folder *Zaken*, `folder/zaken`.
+- **An item with no `<label>` no longer upsets the folders around it.** Looking ahead for its label took its
+  first `<item>` out of the reading: what that item named was in no folder, the item's other entries were read
+  into the folder around it, and the folders after it in that folder were read at the top. *Processes* after
+  such an item in *Business* was `folder/processes`; it is `folder/business--processes`. Reconvert a file whose
+  folders have items with no label: their folders' IRIs move to where the file puts them.
+
 ## 1.4.0 — 2026-12-15
 
 ### Changed — ArchiMate: every name in its language, the model's own texts, a line's label and its given ends

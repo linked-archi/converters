@@ -110,15 +110,38 @@ object ExchangeParser {
         return ModelOwn(names.texts, documentations.texts, properties)
     }
 
+    /**
+     * The folder tree of `<organizations>` (`<organization>` in 2.1), and each member's folder path by label.
+     *
+     * An item that names something (`identifierRef`) lists it in the folder it is in, and holds nothing itself:
+     * what is inside it is not read. Any other item is a folder, named by its first `<label>` that says
+     * something, each of its other labels another name of it, the first in each language. One no label of which
+     * says something — some tools write their folders so, every label empty — is a folder with no name: what it
+     * holds stays in it, and its part of the path is its place among the folders with no name beside it,
+     * `untitled`, then `untitled-2`, as la-gram's import names it.
+     *
+     * Read without looking ahead: an item's labels come before its items, so a folder's name is known when its
+     * first item starts. Looking ahead for a label took the next `<item>` with it where there was none, and the
+     * folders after such an item left their parent.
+     */
     private fun parseFolders(input: InputStream): Pair<Map<String, String>, List<ExchangeFolder>> {
         val factory = XMLInputFactory.newInstance().applySecureDefaults()
         val reader = factory.createXMLEventReader(input)
         val result = mutableMapOf<String, String>()
         var inOrganizations = false
-        val pathStack = ArrayDeque<String>()          // label path for flat string
-        // Each entry: the label it is named by, its folders and what its items name
-        val folderStack = ArrayDeque<OpenFolder>()
+        // Each `<item>` open: a folder being read, else one whose contents are not read (null).
+        val open = ArrayDeque<OpenFolder?>()
         val roots = mutableListOf<ExchangeFolder>()
+        // How many folders with no name the top has had so far.
+        var untitledAtTop = 0
+        /** The folders open, outermost first, each with its part of the path settled. */
+        fun folders(): List<OpenFolder> = open.filterNotNull()
+        /** A folder's part of the path: its name's, else, the first time it is asked, its place among the folders with no name beside it. */
+        fun settle(folder: OpenFolder, parent: OpenFolder?) {
+            if (folder.segment != null) return
+            val name = folder.names.texts.firstOrNull()?.value
+            folder.segment = if (name != null) name.slugify() else untitled(if (parent != null) ++parent.untitled else ++untitledAtTop)
+        }
 
         while (reader.hasNext()) {
             val ev = reader.nextEvent()
@@ -134,24 +157,31 @@ object ExchangeParser {
                         // 317-item organization tree and yielded none of it.
                         in ORGANIZATION_ELEMENTS -> inOrganizations = true
                         "item" -> if (inOrganizations) {
-                            val ref = refAttr(s, "identifierRef")
-                            if (ref != null) {
-                                if (pathStack.isNotEmpty()) result[ref] = pathStack.joinToString("/")
-                                folderStack.lastOrNull()?.members?.add(ref)
-                                pathStack.addLast("")
-                                folderStack.addLast(OpenFolder(LangString("")))
+                            // Inside an item that names something: not read.
+                            val within = if (open.isEmpty()) null else open.last()
+                            if (open.isNotEmpty() && within == null) {
+                                open.addLast(null)
                             } else {
-                                val identifier = attr(s, "identifier")?.trim()?.takeIf { it.isNotEmpty() }
-                                val label = readItemLabel(reader)
-                                pathStack.addLast(label.value)
-                                folderStack.addLast(OpenFolder(label, identifier))
+                                // The folder it is in has its name by now: its labels come before its items.
+                                val parents = folders()
+                                if (within != null) settle(within, parents.getOrNull(parents.size - 2))
+                                val ref = refAttr(s, "identifierRef")
+                                if (ref != null) {
+                                    if (within != null) {
+                                        within.members.add(ref)
+                                        result[ref] = parents.joinToString("/") { it.names.texts.firstOrNull()?.value ?: "" }
+                                    }
+                                    open.addLast(null)
+                                } else {
+                                    open.addLast(OpenFolder(attr(s, "identifier")?.trim()?.takeIf { it.isNotEmpty() }))
+                                }
                             }
                         }
-                        // A label after the one the folder is named by: another name of it, in its language.
-                        // An item's labels come before its items, so the folder open here is the label's.
+                        // A label of the folder open here: its name, or another name of it, in its language. One
+                        // that says nothing is none.
                         "label" -> if (inOrganizations) {
-                            val other = parseLangString(reader, s, "label")
-                            folderStack.lastOrNull()?.takeIf { it.label.value.isNotEmpty() }?.names?.add(other)
+                            val text = parseLangString(reader, s, "label")
+                            open.lastOrNull()?.takeIf { it.segment == null || it.named }?.names?.add(text)
                         }
                     }
                 }
@@ -159,22 +189,21 @@ object ExchangeParser {
                     val e = ev.asEndElement()
                     when (e.name.localPart) {
                         in ORGANIZATION_ELEMENTS -> inOrganizations = false
-                        "item" -> if (inOrganizations && pathStack.isNotEmpty()) {
-                            pathStack.removeLast()
-                            val open = folderStack.removeLast()
-                            val label = open.label.value
-                            if (label.isNotEmpty()) {
-                                val slug = pathStack.joinToString("--") { it.slugify() } +
-                                    (if (pathStack.isEmpty()) "" else "--") + label.slugify()
-                                val folder = ExchangeFolder(
-                                    id = slug, name = label, children = open.children, memberRefs = open.members,
-                                    nameLang = open.label.lang,
-                                    otherNames = open.names.texts.drop(1),
-                                    identifier = open.identifier,
-                                )
-                                if (folderStack.isEmpty()) roots.add(folder)
-                                else folderStack.last().children.add(folder)
-                            }
+                        "item" -> if (inOrganizations && open.isNotEmpty()) {
+                            val folder = open.removeLast() ?: continue
+                            val parents = folders()
+                            settle(folder, parents.lastOrNull())
+                            val name = folder.names.texts.firstOrNull()
+                            val built = ExchangeFolder(
+                                id = (parents.map { it.segment!! } + folder.segment!!).joinToString("--"),
+                                name = name?.value ?: "",
+                                children = folder.children,
+                                memberRefs = folder.members,
+                                nameLang = name?.lang,
+                                otherNames = folder.names.texts.drop(1),
+                                identifier = folder.identifier,
+                            )
+                            if (parents.isEmpty()) roots.add(built) else parents.last().children.add(built)
                         }
                     }
                 }
@@ -184,31 +213,24 @@ object ExchangeParser {
     }
 
     /**
-     * A folder being read: the label it is named by, with its language, its identifier, and what it holds so far.
-     * [names] has each label once a language, the first in each, the one it is named by first.
+     * A folder being read: its labels that say something, one a language, the first naming it; its identifier;
+     * what it holds so far; its part of the path, once settled; and how many folders with no name it holds.
      */
-    private class OpenFolder(val label: LangString, val identifier: String? = null) {
+    private class OpenFolder(val identifier: String? = null) {
         val children = mutableListOf<ExchangeFolder>()
         val members = mutableListOf<String>()
-        val names = LangTexts().apply { add(label) }
+        val names = LangTexts()
+        var segment: String? = null
+        var untitled = 0
+        /** Whether a label named it before its part of the path was settled. */
+        val named: Boolean get() = names.texts.isNotEmpty()
     }
+
+    /** The part of the path of the [n]th folder with no name beside others: `untitled`, `untitled-2`. */
+    private fun untitled(n: Int): String = if (n == 1) "untitled" else "untitled-$n"
 
     private fun String.slugify(): String =
         trim().lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
-
-    private fun readItemLabel(reader: XMLEventReader): LangString {
-        // Peek ahead for a <label> child before any nested <item>: the first names the folder, in its language
-        while (reader.hasNext()) {
-            val ev = reader.nextEvent()
-            if (ev.isStartElement && ev.asStartElement().name.localPart == "label") {
-                return parseLangString(reader, ev.asStartElement(), "label")
-            }
-            // If we hit a nested item or end of this item without finding a label, stop
-            if (ev.isStartElement && ev.asStartElement().name.localPart == "item") return LangString("")
-            if (ev.isEndElement && ev.asEndElement().name.localPart == "item") return LangString("")
-        }
-        return LangString("")
-    }
 
     /**
      * What a property needs of the property definitions: each one's name, by its identifier, and which
