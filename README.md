@@ -606,10 +606,10 @@ linked-archi-converters-<version>/
 
 ```bash
 # Extract
-tar -xf linked-archi-converters-1.3.0.tar
+tar -xf linked-archi-converters-1.4.0.tar
 
 # Add to PATH
-export PATH="$PWD/linked-archi-converters-1.3.0/bin:$PATH"
+export PATH="$PWD/linked-archi-converters-1.4.0/bin:$PATH"
 
 # Verify (prints the version the JARs were built from)
 bpmn2linkedarchi --version
@@ -648,7 +648,7 @@ versioned TAR and ZIP bundles, all eight executable JARs, checksums and source
 metadata. The public container image is `ghcr.io/linked-archi/converters`.
 
 ```bash
-VERSION=1.3.0
+VERSION=1.4.0
 assets="https://github.com/linked-archi/converters/releases/download/v$VERSION"
 curl -fLO "$assets/linked-archi-converters-$VERSION.tar"
 tar -xf "linked-archi-converters-$VERSION.tar"
@@ -671,23 +671,23 @@ manifest, and therefore what each CLI prints for `--version` (read at runtime by
 
 On a tagged build, CI passes `-PconverterVersion=<tag without leading v>`, so the
 git tag is authoritative for the artifacts even if `gradle.properties` has
-drifted. A tag `v1.3.0` produces:
+drifted. A tag `v1.4.0` produces:
 
 | Artifact | Value |
 |----------|-------|
-| Tarball | `linked-archi-converters-1.3.0.tar` |
-| JAR manifest / `--version` | `1.3.0` |
-| GitHub Release | `v1.3.0` |
-| Container image | `:1.3.0` and `:v1.3.0`; main builds use `:latest` and `:<short-sha>` |
+| Tarball | `linked-archi-converters-1.4.0.tar` |
+| JAR manifest / `--version` | `1.4.0` |
+| GitHub Release | `v1.4.0` |
+| Container image | `:1.4.0` and `:v1.4.0`; main builds use `:latest` and `:<short-sha>` |
 
 To cut a release, prepare the CHANGELOG heading and the `docs/downloads.md`
 current-release block, then run:
 
 ```bash
-scripts/release.sh 1.3.0            # prepare locally, print the push commands
-scripts/release.sh 1.3.0 --push     # ... and push the branch and the tag
-scripts/release.sh 1.3.0 --dry-run  # show what would happen, change nothing
-scripts/release.sh 1.3.0 --manual   # print the equivalent commands to run by hand
+scripts/release.sh 1.4.0            # prepare locally, print the push commands
+scripts/release.sh 1.4.0 --push     # ... and push the branch and the tag
+scripts/release.sh 1.4.0 --dry-run  # show what would happen, change nothing
+scripts/release.sh 1.4.0 --manual   # print the equivalent commands to run by hand
 ```
 
 The script verifies the release is ready (clean tree, correct branch, unused tag
@@ -711,7 +711,7 @@ The GitHub workflow publishes version tags for releases and `:latest` for `main`
 
 | Tag | Content |
 |-----|---------|
-| `:1.3.0` / `:v1.3.0` | The 1.3.0 release |
+| `:1.4.0` / `:v1.4.0` | The 1.4.0 release |
 | `:latest` | Most recent default-branch build |
 | `:<commit-sha>` | A main build identified by its eight-character SHA |
 
@@ -720,7 +720,7 @@ The GitHub workflow publishes version tags for releases and `:latest` for `main`
 The release's `IMAGE_REF` file identifies the exact published image by digest:
 
 ```bash
-assets=https://github.com/linked-archi/converters/releases/download/v1.3.0
+assets=https://github.com/linked-archi/converters/releases/download/v1.4.0
 IMAGE_REF="$(curl -fsSL "$assets/IMAGE_REF")"
 docker pull "$IMAGE_REF"
 docker run --rm -v "$PWD:/work" -w /work "$IMAGE_REF" \
