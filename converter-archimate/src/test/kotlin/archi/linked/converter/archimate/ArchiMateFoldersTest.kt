@@ -30,7 +30,9 @@ import java.time.OffsetDateTime
  *   is a folder with no name: what it holds stays in it, and its part of the path is its place among the
  *   folders with no name beside it, `untitled`, then `untitled-2`;
  * - the folders after an item with no label stay in their parent;
- * - what is inside an item that names something is not read.
+ * - an item that names something holds nothing: what is inside it is read as listed beside it, to any depth —
+ *   an item that names something in the folder that item is in, a folder a folder of it; at the top, where it
+ *   is in no folder, in none.
  */
 class ArchiMateFoldersTest {
 
@@ -53,6 +55,11 @@ class ArchiMateFoldersTest {
             <element identifier="e-till" xsi:type="ApplicationComponent"><name xml:lang="en">Till</name></element>
             <element identifier="e-bike" xsi:type="BusinessObject"><name xml:lang="en">Bike</name></element>
             <element identifier="e-repair" xsi:type="BusinessProcess"><name xml:lang="en">Repair</name></element>
+            <element identifier="e-helmet" xsi:type="BusinessObject"><name xml:lang="en">Helmet</name></element>
+            <element identifier="e-lock" xsi:type="BusinessObject"><name xml:lang="en">Lock</name></element>
+            <element identifier="e-pump" xsi:type="BusinessObject"><name xml:lang="en">Pump</name></element>
+            <element identifier="e-shed" xsi:type="BusinessObject"><name xml:lang="en">Shed</name></element>
+            <element identifier="e-rack" xsi:type="BusinessObject"><name xml:lang="en">Rack</name></element>
           </elements>
           <organizations>
             <item>
@@ -77,13 +84,26 @@ class ArchiMateFoldersTest {
                 <item identifierRef="e-repair"/>
               </item>
               <item identifierRef="e-desk">
-                <item><label xml:lang="en">Not a folder</label></item>
+                <item identifierRef="e-helmet">
+                  <item identifierRef="e-lock"/>
+                </item>
+                <item>
+                  <label xml:lang="en">Under an item</label>
+                  <item identifierRef="e-pump"/>
+                </item>
               </item>
             </item>
             <item>
               <label xml:lang="en">  </label>
               <label xml:lang="nl">Zaken</label>
               <item identifierRef="e-repair"/>
+            </item>
+            <item identifierRef="e-till">
+              <item identifierRef="e-shed"/>
+              <item>
+                <label xml:lang="en">Beside the till</label>
+                <item identifierRef="e-rack"/>
+              </item>
             </item>
           </organizations>
         </model>
@@ -96,17 +116,22 @@ class ArchiMateFoldersTest {
             listOf(
                 listOf("untitled", "", listOf("e-desk"), listOf(listOf("untitled--roles", "Roles", listOf("e-clerk"), emptyList<Any>()))),
                 listOf("untitled-2", "", listOf("e-till"), emptyList<Any>()),
+                // What the item that names the desk holds is beside it: the helmet and the lock under that in
+                // Business, the folder a folder of Business.
                 listOf(
                     "business",
                     "Business",
-                    listOf("e-desk"),
+                    listOf("e-desk", "e-helmet", "e-lock"),
                     listOf(
                         listOf("business--untitled", "", listOf("e-bike"), emptyList<Any>()),
                         listOf("business--processes", "Processes", listOf("e-repair"), emptyList<Any>()),
+                        listOf("business--under-an-item", "Under an item", listOf("e-pump"), emptyList<Any>()),
                     ),
                 ),
                 // Named by its first label that says something.
                 listOf("zaken", "Zaken", listOf("e-repair"), emptyList<Any>()),
+                // Under an item at the top, which is in no folder: a folder at the top.
+                listOf("beside-the-till", "Beside the till", listOf("e-rack"), emptyList<Any>()),
             ),
             outline(tree),
         )
@@ -120,6 +145,7 @@ class ArchiMateFoldersTest {
             setOf<Resource>(
                 iri("folder/untitled"), iri("folder/untitled--roles"), iri("folder/untitled-2"),
                 iri("folder/business"), iri("folder/business--untitled"), iri("folder/business--processes"), iri("folder/zaken"),
+                iri("folder/business--under-an-item"), iri("folder/beside-the-till"),
             ),
             folders,
         )
@@ -139,8 +165,39 @@ class ArchiMateFoldersTest {
     fun `the folders after an item with no label stay in their parent`() {
         val model = convert()
         assertTrue(model.contains(iri("folder/business--processes"), DCTERMS.IS_PART_OF, iri("folder/business")))
-        // What is inside an item that names something is not read.
-        assertTrue(model.filter(null, SKOS.NOTATION, vf.createLiteral("business--not-a-folder")).isEmpty())
+    }
+
+    @Test
+    fun `what an item that names something lists is beside it - in the folder that item is in, or in none at the top`() {
+        val model = convert()
+        val folderOf = { id: String ->
+            model.filter(iri("element/$id"), DCTERMS.IS_PART_OF, null).objects().filter { it.stringValue().contains("/folder/") }.toSet()
+        }
+        // An item under the item that names the desk, and one under that: in Business, as the desk is there.
+        assertEquals(setOf(iri("folder/business")), folderOf("e-helmet"))
+        assertEquals(setOf(iri("folder/business")), folderOf("e-lock"))
+        // A folder under it: a folder of Business, with what it holds.
+        assertTrue(model.contains(iri("folder/business--under-an-item"), DCTERMS.IS_PART_OF, iri("folder/business")))
+        assertEquals(setOf("Under an item@en"), texts(model, iri("folder/business--under-an-item"), schema("name")))
+        assertEquals(setOf(iri("folder/business--under-an-item")), folderOf("e-pump"))
+        // Under an item at the top, which is in no folder: the item it lists is in none, and the folder is at the
+        // top, where a folder of the file's own is.
+        assertEquals(emptySet<Any>(), folderOf("e-shed"))
+        assertEquals(
+            model.filter(iri("folder/zaken"), DCTERMS.IS_PART_OF, null).objects(),
+            model.filter(iri("folder/beside-the-till"), DCTERMS.IS_PART_OF, null).objects(),
+        )
+        assertEquals(setOf(iri("folder/beside-the-till")), folderOf("e-rack"))
+        // Each is listed in its folder, after what the file lists before it.
+        val listed = { folder: String ->
+            model.filter(iri("folder/$folder"), schema("itemListElement"), null).objects()
+                .map { entry -> model.filter(entry as Resource, schema("item"), null).objects().first().stringValue().removePrefix(ns) }
+                .toSet()
+        }
+        assertEquals(
+            setOf("element/e-desk", "element/e-helmet", "element/e-lock", "folder/business--untitled", "folder/business--processes", "folder/business--under-an-item"),
+            listed("business"),
+        )
     }
 
     /** Each folder as `[id, name, members, folders]`. */

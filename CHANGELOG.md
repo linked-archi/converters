@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Changed — ArchiMate: what an item that names something lists is beside it
+
+- **An item under an item that names something.** An `<item>` of `<organizations>` inside an item that names
+  something (`identifierRef`) — as some tools list an element's parts under it — was not read: what it named
+  was in no folder, though the file lists it under something that is in one. It is read as listed beside that
+  item now, to any depth: an item that names something is in the folder that item is in, after it in the
+  folder's list, and a folder is a folder of that folder. Under an item at the top, which is in no folder, an
+  item that names something is in none, as before, and a folder is a folder at the top. la-gram's import reads
+  them alike ([Names and documentation](docs/converters/archimate.md#names-and-documentation)). Reconvert a
+  file that lists items so to get them into their folders.
+
 ### Changed — ArchiMate: a 2.1 view's groups and notes, a fill colour written in a node, and a viewpoint 3.2 does not have
 
 What a view of a file in ArchiMate 2.1's form draws and says reaches the graph, as la-gram's import of the same

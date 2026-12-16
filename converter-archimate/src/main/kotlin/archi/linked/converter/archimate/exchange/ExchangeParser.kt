@@ -117,7 +117,10 @@ object ExchangeParser {
      * The folder tree of `<organizations>` (`<organization>` in 2.1), and each member's folder path by label.
      *
      * An item that names something (`identifierRef`) lists it in the folder it is in, and holds nothing itself:
-     * what is inside it is not read. Any other item is a folder, named by its first `<label>` that says
+     * what is inside it — some tools list an element's parts under it — is read as listed beside it, to any
+     * depth: an item that names something in that folder too, a folder a folder of it, as la-gram's import
+     * reads them. At the top, where such an item is in no folder, neither is what it names nor what the items
+     * under it name. Any other item is a folder, named by its first `<label>` that says
      * something, each of its other labels another name of it, the first in each language. One no label of which
      * says something — some tools write their folders so, every label empty — is a folder with no name: what it
      * holds stays in it, and its part of the path is its place among the folders with no name beside it,
@@ -132,7 +135,8 @@ object ExchangeParser {
         val reader = factory.createXMLEventReader(input)
         val result = mutableMapOf<String, String>()
         var inOrganizations = false
-        // Each `<item>` open: a folder being read, else one whose contents are not read (null).
+        // Each `<item>` open: a folder being read, else one that names something (null), which holds nothing:
+        // what is inside it belongs to the folder around it.
         val open = ArrayDeque<OpenFolder?>()
         val roots = mutableListOf<ExchangeFolder>()
         // How many folders with no name the top has had so far.
@@ -160,24 +164,20 @@ object ExchangeParser {
                         // 317-item organization tree and yielded none of it.
                         in ORGANIZATION_ELEMENTS -> inOrganizations = true
                         "item" -> if (inOrganizations) {
-                            // Inside an item that names something: not read.
-                            val within = if (open.isEmpty()) null else open.last()
-                            if (open.isNotEmpty() && within == null) {
+                            // The folder it is in: the nearest around it, past each item that names something.
+                            // It has its name by now: its labels come before its items.
+                            val parents = folders()
+                            val within = parents.lastOrNull()
+                            if (within != null) settle(within, parents.getOrNull(parents.size - 2))
+                            val ref = refAttr(s, "identifierRef")
+                            if (ref != null) {
+                                if (within != null) {
+                                    within.members.add(ref)
+                                    result[ref] = parents.joinToString("/") { it.names.texts.firstOrNull()?.value ?: "" }
+                                }
                                 open.addLast(null)
                             } else {
-                                // The folder it is in has its name by now: its labels come before its items.
-                                val parents = folders()
-                                if (within != null) settle(within, parents.getOrNull(parents.size - 2))
-                                val ref = refAttr(s, "identifierRef")
-                                if (ref != null) {
-                                    if (within != null) {
-                                        within.members.add(ref)
-                                        result[ref] = parents.joinToString("/") { it.names.texts.firstOrNull()?.value ?: "" }
-                                    }
-                                    open.addLast(null)
-                                } else {
-                                    open.addLast(OpenFolder(attr(s, "identifier")?.trim()?.takeIf { it.isNotEmpty() }))
-                                }
+                                open.addLast(OpenFolder(attr(s, "identifier")?.trim()?.takeIf { it.isNotEmpty() }))
                             }
                         }
                         // A label of the folder open here: its name, or another name of it, in its language. One

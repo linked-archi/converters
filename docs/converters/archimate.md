@@ -103,6 +103,41 @@ it. Converted with `--base https://example.org/la/ --model-id rental`:
     dcterms:isPartOf <https://example.org/la/model/rental/folder/business> .
 ```
 
+An item that names something (`identifierRef`) lists it in the folder that item is in, and holds nothing
+itself. What a file lists inside one — some tools list an element's parts under it — is read as listed beside
+it, to any depth: an item that names something is in the same folder, after it in the folder's list, and a
+folder is a folder of that folder. At the top, where such an item is in no folder, what it lists is in none,
+and a folder under it is a folder at the top. la-gram's import reads them alike.
+
+```xml
+<organizations>
+  <item>
+    <label xml:lang="en">Business</label>
+    <item identifierRef="e-desk">
+      <item identifierRef="e-helmet"/>
+      <item>
+        <label xml:lang="en">Spares</label>
+        <item identifierRef="e-pump"/>
+      </item>
+    </item>
+  </item>
+</organizations>
+```
+
+```turtle
+<https://example.org/la/model/rental/element/e-helmet>
+    dcterms:isPartOf <https://example.org/la/model/rental/folder/business> .
+
+<https://example.org/la/model/rental/folder/business--spares>
+    a arch:Folder ;
+    schema:name "Spares"@en ;
+    skos:notation "business--spares" ;
+    dcterms:isPartOf <https://example.org/la/model/rental/folder/business> .
+
+<https://example.org/la/model/rental/element/e-pump>
+    dcterms:isPartOf <https://example.org/la/model/rental/folder/business--spares> .
+```
+
 ## Identifiers
 
 What a file identifies a thing by is kept as the file gives it, as a `dcterms:identifier`, so that a file written
