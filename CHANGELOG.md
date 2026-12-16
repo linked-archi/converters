@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### Changed — ArchiMate: a 2.1 view's groups and notes, a fill colour written in a node, and a viewpoint 3.2 does not have
+
+What a view of a file in ArchiMate 2.1's form draws and says reaches the graph, as la-gram's import of the same
+file writes it ([Diagram geometry](docs/converters/archimate.md#diagram-geometry),
+[Viewpoints](docs/converters/archimate.md#viewpoints)).
+
+- **A group and a note of a 2.1 view.** A 2.1 node has no `xsi:type`, and a node's kind was read from that
+  alone: one that names no element was a plain `arch-vis:Node`, which no reader draws. It is now read by what
+  it names and holds. A node marked a group (`type="group"`) or holding nodes is an `arch-vis:ContainerNode`,
+  and any other that names no element is a note, an `arch-vis:LabelNode`, as a 3.x file's `Container` and
+  `Label` are. Reconvert a 2.1 file to get its groups and notes drawn; a reader that looked for
+  `arch-vis:Node` to find them finds none.
+- **A fill colour written straight in a node.** Some tools write a 2.1 node's colour as a `<fillColor>` in the
+  `<node>`, with no `<style>` around it. It was passed by, and the node drawn in its type's own colour. It is
+  the node's `arch-vis:fillColor` now, unless its `<style>` gives one.
+- **A viewpoint the format lists and ArchiMate 3.2 does not have.** A view naming one — ArchiMate 2.1's
+  *Introductory*, *Actor Co-operation*, *Business Function*, *Business Process*, *Application Behavior*,
+  *Infrastructure*, *Infrastructure Usage* and *Landscape Map*, or the 3.x format's *Application Platform*,
+  *Goal Contribution* and *Principles* — had no `arch:viewConformsToViewpoint`, and the run warned. It now
+  conforms to a viewpoint of the model's own, `{model}/viewpoint/{Name}Viewpoint`: an `arch:Viewpoint` in the
+  semantic graph with that name as its `skos:prefLabel`, stated once. No name is translated to a 3.2
+  successor. A name in neither list is still dropped with a warning. A graph validated with
+  `archimate3/viewpoint-shapes` now finds a viewpoint on such a view where it found none, and reports the
+  viewpoint itself as incomplete, at `sh:Info`: it names no concepts, concerns or kind of view.
+
 ### Changed — ArchiMate: a folder with no name is a folder, and an item with no label leaves its neighbours alone
 
 - **A folder with no name.** An `<item>` of `<organizations>` that names nothing and none of whose `<label>`s

@@ -306,7 +306,9 @@ SELECT ?model ?view WHERE {
   `arch:View` — so loading it applies ArchiMate's viewpoint policy to PlantUML and BPMN views in a
   merged graph. P-10 argues against exactly that shape of dependency for label rules. Registered but
   opt-in until upstream decides whether the shape should move to core.
-- **Should ArchiMate 2.x viewpoint names be mapped to their 3.2 successors?** They are dropped today.
+- **Should ArchiMate 2.x viewpoint names be mapped to their 3.2 successors?** They are not. Until
+  1.5.0 they were dropped; since then a view that names one conforms to a viewpoint of the model's own,
+  as below.
   The mapping is a table of the twenty-five viewpoints the published catalogue defines, each named after
   the specification's name with `Viewpoint` (`"Information Structure"` is
   `amvp:InformationStructureViewpoint`), rather than a derived slug, so only a defined viewpoint is ever
@@ -320,9 +322,19 @@ SELECT ?model ?view WHERE {
   Archimetal resolved 18 of 83 views and Archisurance 9 of 16, and every failure was an ArchiMate 2.1
   name — `Introductory`, `Business Function`, `Actor Co-operation`, `Infrastructure`,
   `Application Behavior`, `Principles`. Some have a plausible 3.2 successor and `Introductory` has none
-  at all, so a mapping would be our editorial judgement presented as the author's statement. Dropped and
-  reported instead, aggregated to one line per run. If a corpus needs the translation, it wants an
-  explicit, reviewable table and probably an `--archimate-2-viewpoints` switch to opt into it.
+  at all, so a mapping would be our editorial judgement presented as the author's statement. If a corpus
+  needs the translation, it wants an explicit, reviewable table and probably an
+  `--archimate-2-viewpoints` switch to opt into it.
+
+  Dropping the name was the first answer, reported in one line per run, and it left most views of a 2.1
+  model saying nothing of their kind. Since 1.5.0 a name the exchange format lists and ArchiMate 3.2 has
+  no viewpoint of — ArchiMate 2.1's eight, and the three of ArchiMate 3.0 the 3.x format still lists — is
+  kept as the file says it: the view conforms to a viewpoint of the model's own,
+  `{model}/viewpoint/{Name}Viewpoint`, an `arch:Viewpoint` with that name and nothing else
+  ([Viewpoints](../../converters/archimate.md#viewpoints)). That claims no viewpoint the specification
+  does not have, and no more of the view than its file does: the viewpoint is the model's, by name, with
+  no concepts a conformance shape could check a view against. A name in neither list is still dropped
+  and reported.
 - **Backstage emits no views**, so it gets the metamodel link and nothing else. The vocabulary is not
   the obstacle — `backstage-viewpoints.ttl` publishes five viewpoints and the manifest points at them
   with `arch:architectureViewpoints` — the converter simply produces a catalog, not a diagram. If a

@@ -24,6 +24,9 @@ object ExchangeParser {
     private const val XSI_NS = "http://www.w3.org/2001/XMLSchema-instance"
     private const val XML_NS = "http://www.w3.org/XML/1998/namespace"
 
+    /** How ArchiMate 2.1 marks a view node that is a visual group: `type="group"`, exactly so. */
+    private const val GROUP_MARK = "group"
+
     /**
      * What the element holding the folder tree is called, in either version of the format.
      *
@@ -471,14 +474,25 @@ object ExchangeParser {
      * A view node and, after it, every node nested in it, each knowing the node it is nested in
      * ([ExchangeViewNode.parentId]). The exchange format nests a node as a child `<node>` of its
      * container; its bounds stay in the view's coordinates.
+     *
+     * What the node is ([ExchangeViewNode.type]) is its `xsi:type` where it says one, as a 3.x file
+     * does: `Element`, `Container` (a visual group) or `Label` (a note, or a reference to another
+     * view). A node that says none is read as ArchiMate 2.1 (`archimate_v2p1.xsd`) writes one — see
+     * [nodeKind].
+     *
+     * Its fill colour is its `<style>`'s. Some tools write a 2.1 file's straight in the node, a
+     * `<fillColor>` with no `<style>` around it, which the 2.1 schema has no place for: read as the
+     * node's fill where its `<style>` gives none, the first where it has several.
      */
     private fun parseViewNodeRecursive(reader: XMLEventReader, start: StartElement, parentId: String? = null): List<ExchangeViewNode> {
         val result = mutableListOf<ExchangeViewNode>()
         
         val id = requireAttr(start, "identifier", fallback = "id")
         val elementRef = refAttr(start, "elementRef", "element", "ref")
-        // Container (a visual group), Label (a note, or a reference to another view) or Element.
-        val type = xsiTypeLocal(start)
+        val saidType = xsiTypeLocal(start)
+        // ArchiMate 2.1's mark of a group, `type="group"`: a plain attribute, where 3.x writes an xsi:type.
+        val markedType = attr(start, "type")
+        var ownFill: String? = null
         var label: LangString? = null
         var viewRef: String? = null
         var x: Int? = attr(start, "x")?.toIntOrNull()
@@ -503,6 +517,8 @@ object ExchangeParser {
                         // A group's name, a note's text: its first label with text. Nested nodes read their own.
                         "label" -> parseLangString(reader, s, "label").let { if (label == null && it.value.isNotEmpty()) label = it }
                         "style" -> style = parseStyle(reader, s)
+                        // A fill colour straight in the node: a `<style>`'s own is read by parseStyle.
+                        "fillColor" -> ownFill = ownFill ?: cssColour(attr(s, "r"), attr(s, "g"), attr(s, "b"), attr(s, "a"))
                         // The view the node opens, when it is a reference to another view.
                         "viewRef" -> viewRef = viewRef ?: attr(s, "ref")
                         "node" -> {
@@ -518,16 +534,46 @@ object ExchangeParser {
                 }
             }
         }
-        
+        val look = when {
+            ownFill == null || style?.fillColor != null -> style
+            else -> style?.copy(fillColor = ownFill) ?: ExchangeStyle(fillColor = ownFill)
+        }
+
         // Add the main node first
         result.add(
             0,
             ExchangeViewNode(
-                id = id, elementRef = elementRef, x = x, y = y, w = w, h = h, style = style, parentId = parentId,
-                type = type, label = label, viewRef = viewRef,
+                id = id, elementRef = elementRef, x = x, y = y, w = w, h = h, style = look, parentId = parentId,
+                type = nodeKind(saidType, markedType, namesElement = elementRef != null, holdsNodes = result.isNotEmpty()),
+                label = label, viewRef = viewRef,
             ),
         )
         return result
+    }
+
+    /**
+     * What a view node is: its `xsi:type` where it says one, as a 3.x file does.
+     *
+     * A node that says none is read as ArchiMate 2.1 writes one, which has no `xsi:type` on a node. One
+     * that names an element is that element's (`Element`). Of the others, a group (`Container`) is
+     * marked one — `type="group"`, a plain attribute — or holds nodes, as only a group or an element's
+     * node does; any other is a note (`Label`), its label its text.
+     *
+     * Before, such a node kept no type at all, and one that names no element was emitted as a plain
+     * `arch-vis:Node`: a 2.1 view's groups and notes were drawn by no reader, where a 3.x file's are
+     * a ContainerNode and a LabelNode.
+     *
+     * A plain `type` that is not the 2.1 mark is kept as it is said, on a node that says no `xsi:type`:
+     * nothing tells what such a node is, and it stays a plain Node unless it names an element.
+     */
+    internal fun nodeKind(saidType: String?, markedType: String?, namesElement: Boolean, holdsNodes: Boolean): String? {
+        val said = saidType ?: markedType
+        return when {
+            said != null && said != GROUP_MARK -> said
+            namesElement -> "Element"
+            said == GROUP_MARK || holdsNodes -> "Container"
+            else -> "Label"
+        }
     }
 
     private fun parseViewNode(reader: XMLEventReader, start: StartElement): ExchangeViewNode {

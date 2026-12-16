@@ -187,20 +187,87 @@ class ArchiMateViewpointTest {
     }
 
     /**
-     * An ArchiMate 2.x name is dropped rather than translated to a 3.2 successor.
+     * An ArchiMate 2.x name is neither dropped nor translated to a 3.2 successor: the view conforms to a
+     * viewpoint of the model's own, which has that name and says nothing else.
      *
      * Measured on two real Exchange files: Archimetal resolved 18 of 83 views and Archisurance 9 of 16,
-     * and every failure was one of these. Some have a plausible 3.2 successor and `Introductory` has
-     * none at all, so a mapping would be the converter's editorial judgement presented as the author's
-     * statement.
+     * and every other view named one of these. Some have a plausible 3.2 successor and `Introductory`
+     * has none at all, so a mapping would be the converter's editorial judgement presented as the
+     * author's statement — and dropping the name, as this converter did, left most of a 2.1 model's
+     * views saying nothing of their kind. The viewpoint the file names is kept as the file names it.
      */
     @Test
-    fun `an ArchiMate 2 viewpoint name is dropped rather than guessed`() {
-        val graph = convert(exchange("Introductory", "Business Function", "Infrastructure"))
-        assertTrue(
-            viewpoints(graph).isEmpty(),
-            "ArchiMate 2.x names have no 3.2 equivalent to claim, so nothing should be emitted",
+    fun `an ArchiMate 2 viewpoint name is a viewpoint of the model's own, not a guessed successor`() {
+        val graph = convert(exchange("Introductory", "Business Function", "Infrastructure", "introductory viewpoint"))
+        val own = "${base}model/vp-test/viewpoint/"
+        assertEquals(
+            listOf(
+                "${own}BusinessFunctionViewpoint",
+                "${own}InfrastructureViewpoint",
+                "${own}IntroductoryViewpoint",
+                "${own}IntroductoryViewpoint",
+            ),
+            viewpoints(graph),
         )
+        // Each is stated once, however many views name it: a viewpoint, with the name the format lists.
+        for ((local, name) in listOf(
+            "IntroductoryViewpoint" to "Introductory",
+            "BusinessFunctionViewpoint" to "Business Function",
+            "InfrastructureViewpoint" to "Infrastructure",
+        )) {
+            val said = graph.filter(vf.createIRI(own + local), null, null)
+            assertEquals(
+                setOf(
+                    RDF.TYPE.stringValue() to "${arch}Viewpoint",
+                    "http://www.w3.org/2004/02/skos/core#prefLabel" to name,
+                ),
+                said.map { it.predicate.stringValue() to it.`object`.stringValue() }.toSet(),
+                local,
+            )
+            val label = said.first { it.predicate.stringValue().endsWith("prefLabel") }.`object` as org.eclipse.rdf4j.model.Literal
+            assertEquals("en", label.language.orElse(null), local)
+        }
+        // Nothing of ArchiMate 3.2's catalogue is claimed for them: Infrastructure is not read as Technology.
+        assertTrue(viewpoints(graph).none { it.startsWith(amvp) })
+    }
+
+    /** Every name the format lists that ArchiMate 3.2 has no viewpoint of: the 3.x list's three, and 2.1's eight. */
+    @Test
+    fun `every name the format lists and ArchiMate 3 2 lacks is a viewpoint of the model's own`() {
+        val listed = listOf(
+            "Application Platform" to "ApplicationPlatformViewpoint",
+            "Goal Contribution" to "GoalContributionViewpoint",
+            "Principles" to "PrinciplesViewpoint",
+            "Introductory" to "IntroductoryViewpoint",
+            "Actor Co-operation" to "ActorCooperationViewpoint",
+            "Business Function" to "BusinessFunctionViewpoint",
+            "Business Process" to "BusinessProcessViewpoint",
+            "Application Behavior" to "ApplicationBehaviorViewpoint",
+            "Infrastructure" to "InfrastructureViewpoint",
+            "Infrastructure Usage" to "InfrastructureUsageViewpoint",
+            "Landscape Map" to "LandscapeMapViewpoint",
+        )
+        val graph = convert(exchange(*listed.map { it.first }.toTypedArray()))
+        assertEquals(
+            listed.map { "${base}model/vp-test/viewpoint/${it.second}" }.sorted(),
+            viewpoints(graph),
+        )
+        val names = graph.filter(null, RDF.TYPE, vf.createIRI(arch, "Viewpoint")).subjects().associate { viewpoint ->
+            viewpoint.stringValue().substringAfterLast('/') to
+                graph.filter(viewpoint, vf.createIRI("http://www.w3.org/2004/02/skos/core#prefLabel"), null).objects().single().stringValue()
+        }
+        assertEquals(listed.associate { it.second to it.first }, names)
+    }
+
+    /**
+     * A name neither ArchiMate 3.2 nor the exchange format lists is dropped rather than guessed at: a
+     * viewpoint minted for any value at all would be one nothing defines.
+     */
+    @Test
+    fun `a viewpoint name nothing lists is dropped rather than guessed`() {
+        val graph = convert(exchange("Payments Flow", "Viewpoint", "Technology Realization"))
+        assertTrue(viewpoints(graph).isEmpty(), "a name nothing lists has no viewpoint to claim")
+        assertTrue(graph.filter(null, RDF.TYPE, vf.createIRI(arch, "Viewpoint")).isEmpty())
     }
 
     /** A view with no `viewpoint` attribute claims nothing, and is not an error. */

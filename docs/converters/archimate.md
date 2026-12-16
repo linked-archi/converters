@@ -451,6 +451,48 @@ unless `--no-emit-direct-rel-triples`, also stated directly (`am:realizes`, `am:
 names a predicate for it: the published one's range is the class the retyping replaced. The run warns
 and names the key to add — see [Retyping a relationship carries its predicates with it](../config/type-mapping.md#retyping-a-relationship-carries-its-predicates-with-it).
 
+## Viewpoints
+
+A view's `viewpoint` attribute names the viewpoint the view conforms to, its `arch:viewConformsToViewpoint`
+([ADR 0006](../architecture/decisions/0006-diagram-and-model-conformance.md)). The name is read by its letters
+and digits, in any case, with or without a closing *Viewpoint*: `Application Cooperation`,
+`application_cooperation` and `Business Process Co-operation` each reach the viewpoint of that name.
+
+| The name is | The view conforms to |
+|---|---|
+| one of ArchiMate 3.2's twenty-five viewpoints | that viewpoint of the [published catalogue](https://meta.linked.archi/archimate3/viewpoints#) (`amvp:`): `Layered` is `amvp:LayeredViewpoint` |
+| one the exchange format lists that ArchiMate 3.2 has no viewpoint of | a viewpoint of the model's own, `{model}/viewpoint/{Name}Viewpoint` |
+| any other | none: the run warns once, with each such name and how many views use it |
+
+The names the format lists that ArchiMate 3.2 has no viewpoint of:
+
+| Listed by | Names |
+|---|---|
+| the 3.x format, from ArchiMate 3.0 | *Application Platform*, *Goal Contribution*, *Principles* |
+| ArchiMate 2.1's (`archimate_v2p1.xsd`) | *Introductory*, *Actor Co-operation*, *Business Function*, *Business Process*, *Application Behavior*, *Infrastructure*, *Infrastructure Usage*, *Landscape Map* |
+
+The model's own viewpoint for one is an `arch:Viewpoint` in the semantic graph, beside the views that name it.
+Its `skos:prefLabel` is the name as the format lists it, in English as the format's names are, and it says
+nothing else: no concepts it allows and no purpose. It is stated once, however many views name it, and the run
+says how many views conform to each:
+
+```turtle
+<https://example.org/la/model/rental/viewpoint/IntroductoryViewpoint> a arch:Viewpoint ;
+    skos:prefLabel "Introductory"@en .
+
+<https://example.org/la/model/rental/view/id-overview>
+    arch:viewConformsToViewpoint <https://example.org/la/model/rental/viewpoint/IntroductoryViewpoint> .
+```
+
+Nothing is translated across versions of the specification: *Infrastructure* is not read as ArchiMate 3.2's
+Technology viewpoint. The view conforms to the viewpoint its file names. la-gram's import of an Exchange file
+keeps such a name the same way, under the same IRI.
+
+With the viewpoint conformance shapes (`archimate3/viewpoint-shapes`, which are the core shapes'), such a view
+declares its one viewpoint, and nothing is checked of what it shows: its viewpoint names no concepts and no kind
+of view to check it against. The viewpoint itself is reported as incomplete, at `sh:Info`
+(`ViewpointCompletenessShape`), which is what it is.
+
 ## Diagram geometry
 
 Each view node becomes, with its bounds in the view's coordinates as the exchange format has them:
@@ -462,7 +504,7 @@ Each view node becomes, with its bounds in the view's coordinates as the exchang
 | `xsi:type="Label"` (a note) | `arch-vis:LabelNode` | its first `<label>`, as `skos:prefLabel` |
 | `xsi:type="Label"` with a `<viewRef>` (a reference to another view) | `arch-vis:ViewReferenceNode`, its `arch-vis:referencesView` the view it opens | its first `<label>`, as `skos:prefLabel` |
 | `xsi:type="Label"` with `<node>`s in it | `arch-vis:ContainerNode`: the group it draws | its first `<label>`, as `skos:prefLabel` |
-| anything else with no element | `arch-vis:Node` | — |
+| any other `xsi:type` with no element | `arch-vis:Node` | — |
 
 A group and a note are drawing only: neither names a model concept or puts anything in
 the view's `arch:inView`. Their `<style>` becomes their `arch-vis:style`, as a view reference's does. A reference
@@ -471,6 +513,19 @@ that view gets the view holding the reference in its `arch:inView`, in the seman
 `--views-profile no-views` keeps which views an index view presents. A view referencing itself gets nothing. A
 `<viewRef>` that names no view in the file is warned of and left out, and its `Label` stays a note. One on any
 other node, a drill-down some tools write on an element's box, is not read.
+
+A 2.1 file (`archimate_v2p1.xsd`) has no `xsi:type` on a node. A node that says none is read by what it names
+and holds:
+
+| Exchange node with no `xsi:type` | Becomes | Its text |
+|---|---|---|
+| with an `elementref` | `arch-vis:ArchNode`, its `arch-vis:archElement` the element | the element's name |
+| marked a group, `type="group"` | `arch-vis:ContainerNode` | its first `<label>`, as `skos:prefLabel` |
+| with `<node>`s in it | `arch-vis:ContainerNode`: only a group or an element's node holds nodes | its first `<label>`, as `skos:prefLabel` |
+| any other | `arch-vis:LabelNode`: a note | its first `<label>`, as `skos:prefLabel` |
+
+The mark is read exactly as 2.1 writes it. A plain `type` that says anything else, on a node that names no
+element, is no kind the format has: the node stays an `arch-vis:Node`.
 
 The exchange format lets a `Container` and an element's node hold nodes, and no `Label`; core-vis nests
 nothing in a `LabelNode`. A file whose `Label` holds nodes all the same is read as the group it draws: the
@@ -524,6 +579,10 @@ A node's or a connection's `<style>` becomes its `arch-vis:style`, `{node}-style
 | `<fillColor r g b a>`, `<lineColor …>`, `<font><color …>` | `fillColor`, `lineColor`, `fontColor`: a CSS colour, `#rrggbb` — or `#rrggbbaa` when `a`, the format's percentage, is below 100 |
 | `lineWidth` | `lineWidth`, an `xsd:integer` |
 | `<font name size style>` | `fontName`; `fontSize`, an `xsd:integer`; `fontStyle`, the `style`'s `bold`, `italic` and `underline` (`plain` is none) |
+
+A `<fillColor>` written straight in a `<node>`, with no `<style>` around it, is the node's fill too, as some
+tools write a 2.1 file: neither schema has a place for one there. Where the node's `<style>` gives a fill, that
+one is the node's; where the node has several of its own, the first.
 
 The exchange format carries no gradient, icon colour or text alignment — Archi keeps those in its own
 files — so a converted style has none.
