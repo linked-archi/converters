@@ -69,7 +69,7 @@ See [Downloads](downloads.md#docker).
 # .gitlab-ci.yml in your BPMN repository
 convert-to-rdf:
   stage: build
-  image: ghcr.io/linked-archi/converters:1.4.0
+  image: ghcr.io/linked-archi/converters:1.4.1
   script:
     - bpmn2linkedarchi convert
         models/*.bpmn
@@ -90,7 +90,7 @@ convert-to-rdf:
 # .gitlab-ci.yml in a central catalog aggregation repo
 convert-catalog:
   stage: build
-  image: ghcr.io/linked-archi/converters:1.4.0
+  image: ghcr.io/linked-archi/converters:1.4.1
   script:
     - backstage2linkedarchi convert
         collected-catalogs/*.yaml
@@ -110,7 +110,7 @@ convert-catalog:
 # .gitlab-ci.yml in your architecture docs repository
 convert-diagrams:
   stage: build
-  image: ghcr.io/linked-archi/converters:1.4.0
+  image: ghcr.io/linked-archi/converters:1.4.1
   script:
     - plantuml2linkedarchi convert
         diagrams/*.puml
@@ -129,7 +129,7 @@ convert-diagrams:
 ```yaml
 convert-c4:
   stage: build
-  image: ghcr.io/linked-archi/converters:1.4.0
+  image: ghcr.io/linked-archi/converters:1.4.1
   script:
     - structurizr2linkedarchi convert
         workspace.json
@@ -152,7 +152,7 @@ stages:
 
 convert:
   stage: convert
-  image: ghcr.io/linked-archi/converters:1.4.0
+  image: ghcr.io/linked-archi/converters:1.4.1
   script:
     - bpmn2linkedarchi convert
         models/*.bpmn
@@ -166,7 +166,7 @@ convert:
 
 validate:
   stage: validate
-  image: ghcr.io/linked-archi/converters:1.4.0
+  image: ghcr.io/linked-archi/converters:1.4.1
   script:
     # Exits non-zero on violations, so the job fails on its own.
     - bpmn2linkedarchi validate
@@ -286,7 +286,7 @@ So both values are published next to the artifacts — `SOURCE_REVISION` and `SO
 each, in the [Pages downloads directory](downloads.md#which-build-is-this) and in every tagged GitHub Release:
 
 ```bash
-BASE_URL=https://github.com/linked-archi/converters/releases/download/v1.4.0
+BASE_URL=https://github.com/linked-archi/converters/releases/download/v1.4.1
 
 docker build \
   --build-arg "IMAGE_REF=$IMAGE_TAG" \

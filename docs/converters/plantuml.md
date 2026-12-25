@@ -617,6 +617,9 @@ Per-file failures are reported as `[WARN] Skipped …` and the command exits `1`
 the [shared render behaviour](../architecture/svg-rendering.md#what-every-render-command-has-in-common),
 identical to the BPMN converter.
 
+`@startdot` diagrams are not drawn. PlantUML does not write them as SVG, because a link in
+such a diagram can run a script. `render` skips the file and reports it like any other failure.
+
 `modelId` is the index `id`, and it names two things at once: this SVG and the IRI path
 segment `convert` mints (`{base}plantuml/{id}/…`), which is what makes the `[[iri]]` links
 in the diagram resolve against the graph. It is used unescaped in both, so it must be a

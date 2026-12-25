@@ -23,8 +23,9 @@ dependencies {
     implementation(platform("org.eclipse.rdf4j:rdf4j-bom:${property("rdf4jVersion")}"))
     implementation("org.eclipse.rdf4j:rdf4j-model")
 
-    // PlantUML JVM library (MIT licence)
-    implementation("net.sourceforge.plantuml:plantuml-mit:1.2025.4")
+    // PlantUML JVM library (MIT licence). Versions before 1.2026.0, and 1.2026.4 to 1.2026.8, can write a
+    // script link into the SVG of an @startdot diagram (GHSA-hrvf-g648-rf3m).
+    implementation("net.sourceforge.plantuml:plantuml-mit:1.2026.0")
 
     runtimeOnly("ch.qos.logback:logback-classic:${property("logbackVersion")}")
 

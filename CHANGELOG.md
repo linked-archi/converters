@@ -54,6 +54,60 @@ file writes it ([Diagram geometry](docs/converters/archimate.md#diagram-geometry
   such an item in *Business* was `folder/processes`; it is `folder/business--processes`. Reconvert a file whose
   folders have items with no label: their folders' IRIs move to where the file puts them.
 
+## 1.4.1 — 2026-12-25
+
+### Security — libraries with published advisories are raised to versions with the fixes
+
+RDF4J 6.0.0 brings in versions of Jackson, Apache HttpClient, Guava, zstd-jni and brotli4j that have published
+security advisories, some of them critical, and all eight tools bundled those versions. The newer versions change
+no graph, no SVG and no validation result.
+
+- **The versions bundled now.** Jackson 3.3.1 (jackson-core and jackson-databind), jackson-core 2.23.1, which
+  RDF4J brings in beside Jackson 3, jackson-annotations 2.23, Apache HttpClient 5.6.4, Guava 33.8.0-jre, zstd-jni
+  1.6.0-3 and brotli4j 1.24.0. `core/build.gradle.kts` lists the advisories that each version fixes.
+- **Where the tools use them.** `validate` uses Guava on every run, and zstd-jni when the file it validates is
+  compressed with Zstandard. If a shapes file of your own has a SPARQL constraint that calls a remote service (a
+  `SERVICE` clause), `validate` also uses Apache HttpClient, and brotli4j when the service compresses its answer
+  with Brotli. None of the published shapes calls a remote service. The other commands and the two pull tools
+  parse, decompress and send nothing with these libraries.
+- **jsonld-java 0.13.6**, which RDF4J also brings in, keeps its own copy of an older Guava, and no release of
+  jsonld-java has a newer one. The tools cannot run jsonld-java, because it needs jackson-databind 2, which they
+  do not bundle.
+
+### Security — PlantUML 1.2026.0, which no longer draws `@startdot` diagrams
+
+With PlantUML 1.2025.4, `render` could write an SVG with a link that runs a script when someone clicks it. The
+link came from a `javascript:` address in an `@startdot` diagram (GHSA-hrvf-g648-rf3m, low). PlantUML fixed this
+by no longer writing `@startdot` diagrams as SVG. The new version also changes a few other results.
+
+- **`render` skips a file with an `@startdot` diagram.** It warns about the file, draws the others and ends with
+  exit code 1. Before, it drew the diagram when Graphviz was installed.
+- **The ids inside the SVGs change.** An element's id is a number, such as `ent0003`, where it held the name, such
+  as `entity_Warehouse`. The attribute `data-entity="Warehouse"` is `data-qualified-name="Inventory.Warehouse"`,
+  with the name of the package. If a style sheet or a script of your own finds parts of an SVG by these, adapt it.
+  The links lead to the same addresses. The pictures look the same, except that the icons in ArchiMate and C4
+  diagrams are a little larger.
+- **Diagrams that include PlantUML's ArchiMate library look different and get a slightly different graph**,
+  because PlantUML bundles version 3.2.2 of the library, where it bundled 1.1.0. No IRI changes.
+    - `Technology_Node`, `Technology_Device`, `Physical_Equipment`, `Physical_Facility` and
+      `Implementation_Plateau` are a `uml:Component`, where they were a `uml:Node`. `Motivation_Value` is one
+      too, where it was a `uml:UseCase`. The viewpoint of the view can change with them.
+    - The labels of `Business_Object` and eight other elements no longer start with `----,` or `....,`.
+    - With the line `!$ARCH_SPECIAL_SHAPES = %true()` before the `!include`, `Technology_Node` is a `uml:Node`
+      as before.
+- **Icon libraries.** The label of an element from the AWS library holds a short reference to its icon, where it
+  held the whole image as text. Six icon files can no longer be included: `<material7/material>`, which PlantUML
+  split by category, for example `<material7/Emoji/all>`, and five logos with a dot in their name, such as
+  `<logos/socket.io>`. For a diagram that includes one of them, `convert` warns that the diagram type is not
+  supported and writes a graph without elements.
+
+### Security — the container image installs Alpine's security updates
+
+The base image, `eclipse-temurin:25-jre-alpine`, can hold system packages that are older than the fixes Alpine has
+published since. The Dockerfile now installs these updates when the image is built. On 2026-12-25, a scan with
+Grype found 61 known vulnerabilities in the system packages of the 1.4.0 image, one of them critical, and 12 in an
+image built with the updates. The 12 are of medium severity and in coreutils, and Alpine has no fix for them yet.
+
 ## 1.4.0 — 2026-12-15
 
 ### Changed — ArchiMate: every name in its language, the model's own texts, a line's label and its given ends

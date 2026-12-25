@@ -1,41 +1,35 @@
 # Downloads
 
-## Current release — 1.4.0
+## Current release — 1.4.1
 
-Released **2026-12-15**.
+Released **2026-12-25**. This is a security release: upgrade from any earlier version.
 
 !!! warning "Requires a Java 25 runtime"
     RDF4J 6.0.0 ships Java 25 bytecode, so the JARs do not start on JRE 21 —
     they fail with `UnsupportedClassVersionError`. Install a JRE 25+ (Temurin,
     Corretto, or any OpenJDK 25) before upgrading.
 
-!!! warning "Identifiers move — readers change before upgrading"
-    What a source identifies a thing by is a `dcterms:identifier` now, in every
-    converter; it was a `skos:notation`. A reader that finds an element, a
+!!! warning "Upgrading from 1.3.0 or earlier: identifiers moved in 1.4.0"
+    Since 1.4.0, what a source identifies a thing by is a `dcterms:identifier`, in
+    every converter; it was a `skos:notation`. A reader that finds an element, a
     relationship or a view by its notation finds none: read `dcterms:identifier`,
-    or both for graphs converted before and after. No IRI moves. In ArchiMate
-    output, a property value with a language is a literal in that language and its
-    pair gets a new IRI, and a folder's name is in its label's language. See
-    [Release Notes](changelog.md).
+    or both for graphs converted before and after. The
+    [Release Notes](changelog.md) list the other changes of 1.4.0.
 
 What changed in this release:
 
-- **A source's identifiers are `dcterms:identifier`**, in all six converters. A
-  `skos:notation` is left for a name a converter composes. `--emit-identifiers`
-  replaces `--emit-skos-notation`, which is still accepted in this release and
-  removed in the next. See
-  [ADR 0012](architecture/decisions/0012-source-identifiers.md).
-- **ArchiMate: every name and documentation in its language.** A `<name>` or
-  `<documentation>` given once for each language is kept for each, a name that
-  says nothing is no name, and the model's own documentation and properties are
-  read. A folder's labels are its names, each in its language.
-- **ArchiMate: a property keeps each of its values**, each in its language, and an
-  amount with its currency as a `schema:MonetaryAmount`. See
-  [How each property key is emitted](converters/archimate.md#how-each-property-key-is-emitted).
-- **ArchiMate: what a diagram says.** A line that draws no relationship keeps its
-  label, a connection's `sourceAttachment` and `targetAttachment` are its route's
-  ends, and a `Label` that holds nodes is a group.
-- **ArchiMate: the identifiers a file gives** the model and its folders are kept.
+- **Security fixes in the bundled libraries.** All eight tools bundled versions of
+  Jackson, Apache HttpClient, Guava, zstd-jni and brotli4j that have published
+  security advisories, some of them critical. They now bundle versions with the
+  fixes.
+- **PlantUML 1.2026.0.** A script link in an `@startdot` diagram could reach the
+  SVG that `render` writes. PlantUML no longer draws these diagrams as SVG, so
+  `render` skips them. The ids inside the SVGs change, and diagrams that include
+  PlantUML's ArchiMate or AWS library give a slightly different graph.
+- **The container image** installs Alpine's security updates when it is built.
+
+All other sources give the same graphs as with 1.4.0, apart from the provenance,
+which names the new version.
 
 Full list: [Release Notes](changelog.md).
 
@@ -43,7 +37,7 @@ Verify what you downloaded:
 
 ```bash
 java -jar bpmn2linkedarchi.jar --version
-# bpmn2linkedarchi 1.4.0
+# bpmn2linkedarchi 1.4.1
 ```
 
 ## Where to get it
@@ -63,7 +57,7 @@ archives, all eight executable JARs, `SHA256SUMS`, `VERSION`, `SOURCE_REVISION`,
 `SOURCE_URL`, and `IMAGE_REF`. The latter contains the GHCR image digest.
 
 ```bash
-VERSION=1.4.0
+VERSION=1.4.1
 assets="https://github.com/linked-archi/converters/releases/download/v$VERSION"
 curl -fLO "$assets/linked-archi-converters-$VERSION.tar"
 curl -fLO "$assets/SHA256SUMS"
@@ -130,7 +124,7 @@ Pages downloads directory. `VERSION` alone does not distinguish main builds.
 When repackaging JARs, pass their source metadata into your image:
 
 ```bash
-BASE_URL=https://github.com/linked-archi/converters/releases/download/v1.4.0
+BASE_URL=https://github.com/linked-archi/converters/releases/download/v1.4.1
 VERSION=$(curl -fsSL "$BASE_URL/VERSION")
 SOURCE_REVISION=$(curl -fsSL "$BASE_URL/SOURCE_REVISION")
 SOURCE_URL=$(curl -fsSL "$BASE_URL/SOURCE_URL")
@@ -150,13 +144,13 @@ The public image is `ghcr.io/linked-archi/converters` and includes Java 25.
 
 | Reference | Content |
 |-----------|---------|
-| `:1.4.0` / `:v1.4.0` | The 1.4.0 release |
+| `:1.4.1` / `:v1.4.1` | The 1.4.1 release |
 | `:latest` | Latest main build |
 | `:<commit-sha>` | A main build identified by its eight-character SHA |
 | `@sha256:…` | Exact image content; use the release's `IMAGE_REF` |
 
 ```bash
-assets=https://github.com/linked-archi/converters/releases/download/v1.4.0
+assets=https://github.com/linked-archi/converters/releases/download/v1.4.1
 IMAGE_REF="$(curl -fsSL "$assets/IMAGE_REF")"
 docker pull "$IMAGE_REF"
 docker run --rm -v "$PWD:/work" -w /work "$IMAGE_REF" \
