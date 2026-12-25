@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### Security — libraries with published advisories are raised to versions with the fixes
+
+RDF4J 6.0.0 brings in versions of Jackson, Apache HttpClient, Guava, zstd-jni and brotli4j that have published
+security advisories, some of them critical, and all eight tools bundled those versions. The newer versions change
+no graph, no SVG and no validation result.
+
+- **The versions bundled now.** Jackson 3.3.1 (jackson-core and jackson-databind), jackson-core 2.23.1, which
+  RDF4J brings in beside Jackson 3, jackson-annotations 2.23, Apache HttpClient 5.6.4, Guava 33.8.0-jre, zstd-jni
+  1.6.0-3 and brotli4j 1.24.0. `core/build.gradle.kts` lists the advisories that each version fixes.
+- **Where the tools use them.** `validate` uses Guava on every run, and zstd-jni when the file it validates is
+  compressed with Zstandard. If a shapes file of your own has a SPARQL constraint that calls a remote service (a
+  `SERVICE` clause), `validate` also uses Apache HttpClient, and brotli4j when the service compresses its answer
+  with Brotli. None of the published shapes calls a remote service. The other commands and the two pull tools
+  parse, decompress and send nothing with these libraries.
+- **jsonld-java 0.13.6**, which RDF4J also brings in, keeps its own copy of an older Guava, and no release of
+  jsonld-java has a newer one. The tools cannot run jsonld-java, because it needs jackson-databind 2, which they
+  do not bundle.
+
 ## 1.4.0 — 2026-12-15
 
 ### Changed — ArchiMate: every name in its language, the model's own texts, a line's label and its given ends

@@ -788,12 +788,18 @@ Centralized in `gradle.properties`:
 | Dependency | Version |
 |-----------|---------|
 | Kotlin | 2.3.0 |
-| RDF4J | 5.3.1 |
+| RDF4J | 6.0.0 |
 | Picocli | 4.7.7 |
 | SnakeYAML | 2.5 |
 | SLF4J | 2.0.16 |
 | Logback | 1.5.16 |
 | JUnit 5 | 5.11.4 |
+| Jackson 3 (brought in by RDF4J) | 3.3.1 |
+| Jackson 2 (brought in by RDF4J) | 2.23.1 |
+| Apache HttpClient (brought in by RDF4J) | 5.6.4 |
+| Guava (brought in by RDF4J) | 33.8.0-jre |
+| zstd-jni (brought in by RDF4J) | 1.6.0-3 |
+| brotli4j (brought in by RDF4J) | 1.24.0 |
 | PlantUML MIT | 1.2025.4 |
 | Camunda BPMN Model | 7.22.0 |
 
