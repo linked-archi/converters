@@ -47,6 +47,10 @@ RUN ./gradlew build --no-daemon -x test ${CONVERTER_VERSION:+"-PconverterVersion
 # ── Stage 2: Runtime ───────────────────────────────────────────────
 FROM eclipse-temurin:25-jre-alpine
 
+# Install the security updates that Alpine published after this base image was built.
+# Docker caches this step. Build with --pull --no-cache to get the newest updates.
+RUN apk upgrade --no-cache
+
 # ── Image identity, for the provenance graph ───────────────────────
 #
 # A container cannot discover its own tag or digest — there is no API inside it for that — so what

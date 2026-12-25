@@ -47,6 +47,13 @@ by no longer writing `@startdot` diagrams as SVG. The new version also changes a
   `<logos/socket.io>`. For a diagram that includes one of them, `convert` warns that the diagram type is not
   supported and writes a graph without elements.
 
+### Security — the container image installs Alpine's security updates
+
+The base image, `eclipse-temurin:25-jre-alpine`, can hold system packages that are older than the fixes Alpine has
+published since. The Dockerfile now installs these updates when the image is built. On 2026-12-25, a scan with
+Grype found 61 known vulnerabilities in the system packages of the 1.4.0 image, one of them critical, and 12 in an
+image built with the updates. The 12 are of medium severity and in coreutils, and Alpine has no fix for them yet.
+
 ## 1.4.0 — 2026-12-15
 
 ### Changed — ArchiMate: every name in its language, the model's own texts, a line's label and its given ends
