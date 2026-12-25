@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.1 — 2026-12-25
 
 ### Security — libraries with published advisories are raised to versions with the fixes
 
