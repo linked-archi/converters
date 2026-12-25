@@ -800,7 +800,7 @@ Centralized in `gradle.properties`:
 | Guava (brought in by RDF4J) | 33.8.0-jre |
 | zstd-jni (brought in by RDF4J) | 1.6.0-3 |
 | brotli4j (brought in by RDF4J) | 1.24.0 |
-| PlantUML MIT | 1.2025.4 |
+| PlantUML MIT | 1.2026.0 |
 | Camunda BPMN Model | 7.22.0 |
 
 ---

@@ -20,6 +20,33 @@ no graph, no SVG and no validation result.
   jsonld-java has a newer one. The tools cannot run jsonld-java, because it needs jackson-databind 2, which they
   do not bundle.
 
+### Security — PlantUML 1.2026.0, which no longer draws `@startdot` diagrams
+
+With PlantUML 1.2025.4, `render` could write an SVG with a link that runs a script when someone clicks it. The
+link came from a `javascript:` address in an `@startdot` diagram (GHSA-hrvf-g648-rf3m, low). PlantUML fixed this
+by no longer writing `@startdot` diagrams as SVG. The new version also changes a few other results.
+
+- **`render` skips a file with an `@startdot` diagram.** It warns about the file, draws the others and ends with
+  exit code 1. Before, it drew the diagram when Graphviz was installed.
+- **The ids inside the SVGs change.** An element's id is a number, such as `ent0003`, where it held the name, such
+  as `entity_Warehouse`. The attribute `data-entity="Warehouse"` is `data-qualified-name="Inventory.Warehouse"`,
+  with the name of the package. If a style sheet or a script of your own finds parts of an SVG by these, adapt it.
+  The links lead to the same addresses. The pictures look the same, except that the icons in ArchiMate and C4
+  diagrams are a little larger.
+- **Diagrams that include PlantUML's ArchiMate library look different and get a slightly different graph**,
+  because PlantUML bundles version 3.2.2 of the library, where it bundled 1.1.0. No IRI changes.
+    - `Technology_Node`, `Technology_Device`, `Physical_Equipment`, `Physical_Facility` and
+      `Implementation_Plateau` are a `uml:Component`, where they were a `uml:Node`. `Motivation_Value` is one
+      too, where it was a `uml:UseCase`. The viewpoint of the view can change with them.
+    - The labels of `Business_Object` and eight other elements no longer start with `----,` or `....,`.
+    - With the line `!$ARCH_SPECIAL_SHAPES = %true()` before the `!include`, `Technology_Node` is a `uml:Node`
+      as before.
+- **Icon libraries.** The label of an element from the AWS library holds a short reference to its icon, where it
+  held the whole image as text. Six icon files can no longer be included: `<material7/material>`, which PlantUML
+  split by category, for example `<material7/Emoji/all>`, and five logos with a dot in their name, such as
+  `<logos/socket.io>`. For a diagram that includes one of them, `convert` warns that the diagram type is not
+  supported and writes a graph without elements.
+
 ## 1.4.0 — 2026-12-15
 
 ### Changed — ArchiMate: every name in its language, the model's own texts, a line's label and its given ends
