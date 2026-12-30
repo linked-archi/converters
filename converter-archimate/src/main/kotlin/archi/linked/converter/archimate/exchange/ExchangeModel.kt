@@ -118,8 +118,10 @@ data class ExchangeViewNode(
     /** The node this one is nested in on the view — its `<node>` parent in the file — or null at the top. */
     val parentId: String? = null,
     /**
-     * The node's `xsi:type` local name: `Element` for an element's, `Container` for a visual group,
-     * `Label` for a note or a reference to another view — the two that draw no element.
+     * What the node is: `Element` for an element's, `Container` for a visual group, `Label` for a note
+     * or a reference to another view — the two that draw no element. A 3.x file says so in the node's
+     * `xsi:type`, whose local name this is; a node that says none is read as ArchiMate 2.1 writes one
+     * (`ExchangeParser.nodeKind`).
      */
     val type: String? = null,
     /** A group's name or a note's text: the node's first `<label>` with text. An element's node has none. */
@@ -147,7 +149,8 @@ data class ExchangeViewConnection(
 )
 
 data class ExchangeFolder(
-    val id: String,           // minted slug, e.g. "strategy--to-capabilities"
+    val id: String,           // minted slug, e.g. "strategy--to-capabilities"; `untitled`, `untitled-2` for a folder with no name
+    /** Its first label that says something; empty for a folder with no name. */
     val name: String,
     val children: List<ExchangeFolder> = emptyList(),
     val memberRefs: List<String> = emptyList(),  // ordered element/relationship/view ids

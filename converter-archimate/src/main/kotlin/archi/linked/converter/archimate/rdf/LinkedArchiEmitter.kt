@@ -273,8 +273,11 @@ object LinkedArchiEmitter {
         fun emitFolder(folder: ExchangeFolder, parentIri: IRI?) {
             val fIri = folderIri(folder.id)
             add(model, fIri, RDF.TYPE, iri(config.nsCore, "Folder"), ctxModel)
-            // In the language its label is in, where the file says; plain text where it says none, as before.
-            model.add(fIri, schemaOrgName, folder.nameLang?.let { vf.createLiteral(folder.name, it) } ?: lit(folder.name), ctxModel)
+            // In the language its label is in, where the file says; plain text where it says none, as before. A folder
+            // with no name has none: no label of its says anything.
+            if (folder.name.isNotEmpty()) {
+                model.add(fIri, schemaOrgName, folder.nameLang?.let { vf.createLiteral(folder.name, it) } ?: lit(folder.name), ctxModel)
+            }
             // Each other label is a name of it too, in its language: the first names the IRI, none is dropped.
             for (other in folder.otherNames) {
                 model.add(fIri, schemaOrgName, other.lang?.let { vf.createLiteral(other.value, it) } ?: lit(other.value), ctxModel)
@@ -507,6 +510,10 @@ object LinkedArchiEmitter {
         var viewConnectionsEmitted = 0
         /** Viewpoint names that did not resolve, and how many views used each. Reported once, below. */
         val unknownViewpoints = mutableMapOf<String, Int>()
+        // The viewpoints of the model's own, by the name the format lists each under, with how many views name it.
+        val ownViewpoints = linkedMapOf<String, Int>()
+        fun ownViewpointIri(listed: String): IRI =
+            iri(ns + "viewpoint/" + listed.filter { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' } + "Viewpoint")
         if (config.includeViews && exchange.views.isNotEmpty()) {
             // What a node's viewRef may name. Every view parsed is emitted, so a viewRef naming none of
             // these names no view in the file: a dangling reference, not a view this run left out.
@@ -556,10 +563,22 @@ object LinkedArchiEmitter {
                     // viewpoint. Only the conformance claim depends on the attribute being there.
                     add(model, vIri, RDF.TYPE, iri(config.nsCore, "Diagram"), ctxSemantic)
                     val viewpoint = archimateViewpointIri(v.viewpoint, config.nsArchimateViewpoints)
-                    if (viewpoint != null) {
-                        add(model, vIri, iri(config.nsCore, "viewConformsToViewpoint"), iri(viewpoint), ctxSemantic)
-                    } else {
-                        v.viewpoint?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                    val listed = if (viewpoint == null) listedViewpointName(v.viewpoint) else null
+                    when {
+                        viewpoint != null ->
+                            add(model, vIri, iri(config.nsCore, "viewConformsToViewpoint"), iri(viewpoint), ctxSemantic)
+                        // A name the exchange format lists and ArchiMate 3.2 has no viewpoint of: the view
+                        // conforms to a viewpoint of the model's own, which has that name and says nothing
+                        // else. Stated once, beside the views that name it. See LISTED_VIEWPOINTS.
+                        listed != null -> {
+                            val own = ownViewpointIri(listed)
+                            if (ownViewpoints.merge(listed, 1, Int::plus) == 1) {
+                                add(model, own, RDF.TYPE, iri(config.nsCore, "Viewpoint"), ctxSemantic)
+                                add(model, own, SKOS.PREF_LABEL, vf.createLiteral(listed, "en"), ctxSemantic)
+                            }
+                            add(model, vIri, iri(config.nsCore, "viewConformsToViewpoint"), own, ctxSemantic)
+                        }
+                        else -> v.viewpoint?.trim()?.takeIf { it.isNotEmpty() }?.let {
                             unknownViewpoints.merge(it, 1, Int::plus)
                         }
                     }
@@ -610,7 +629,9 @@ object LinkedArchiEmitter {
                     // in core-vis: a visual group (the exchange format's Container) a ContainerNode,
                     // a note (its Label) a LabelNode no element's arch-vis:label points at — their
                     // <label> their skos:prefLabel, written whether or not visual triples are, being
-                    // what they say rather than how they look. Any other a plain Node, as before.
+                    // what they say rather than how they look. Any other a plain Node, as before. What a
+                    // node is where the file says no xsi:type, as a 2.1 file does not, is the parser's
+                    // to say (ExchangeParser.nodeKind).
                     //
                     // A Label with a viewRef (a reference to another view) is the appearance of the
                     // view it opens, as an ArchNode is an element's: a ViewReferenceNode, not a
@@ -805,7 +826,9 @@ object LinkedArchiEmitter {
         
         val viewsTimeMs = System.currentTimeMillis() - viewsStartTime
 
-        // One line for every viewpoint name that did not resolve, rather than one per view.
+        // One line for the viewpoints of the model's own, and one for every viewpoint name that did not
+        // resolve, rather than one per view.
+        reportOwnViewpoints(ownViewpoints)
         reportUnknownViewpoints(unknownViewpoints)
 
         // Last act before serialising: check the contract this converter is answerable for, while
@@ -1265,29 +1288,51 @@ object LinkedArchiEmitter {
      * word is dropped for the same reason. Only the shape of the name is normalised, never the name
      * itself.
      *
-     * An unrecognised value returns null and is reported by the caller rather than guessed at. That is
-     * the honest outcome — a viewpoint this table does not know is more likely a value from a newer
+     * A value this table does not know returns null. One the exchange format lists all the same is a
+     * viewpoint of the model's own ([listedViewpointName]); any other is reported by the caller rather
+     * than guessed at. That is the honest outcome — such a name is more likely a value from a newer
      * ArchiMate version than a typo, and asserting the wrong viewpoint is worse than asserting none.
      */
-    private fun archimateViewpointIri(viewpoint: String?, ns: String): String? {
-        val declared = viewpoint?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val key = declared.lowercase().filter { it.isLetterOrDigit() }.removeSuffix("viewpoint")
-        return ARCHIMATE_VIEWPOINTS[key]?.let { ns + it }
+    private fun archimateViewpointIri(viewpoint: String?, ns: String): String? =
+        viewpointKey(viewpoint)?.let { ARCHIMATE_VIEWPOINTS[it] }?.let { ns + it }
+
+    /** A `viewpoint` attribute value as the tables key it; null for one that says nothing. */
+    private fun viewpointKey(viewpoint: String?): String? =
+        viewpoint?.lowercase()?.filter { it.isLetterOrDigit() }?.removeSuffix("viewpoint")?.takeIf { it.isNotEmpty() }
+
+    /**
+     * The name the exchange format lists a `viewpoint` attribute value under, where ArchiMate 3.2 has no
+     * viewpoint of that name ([LISTED_VIEWPOINTS]); null for any other value. Read as
+     * [archimateViewpointIri] reads one: by its letters and digits, in any case, a trailing "viewpoint"
+     * word dropped.
+     */
+    private fun listedViewpointName(viewpoint: String?): String? =
+        viewpointKey(viewpoint)?.let { LISTED_VIEWPOINTS[it] }
+
+    /** One line for the viewpoints of the model's own a run wrote, with how many views name each. */
+    private fun reportOwnViewpoints(own: Map<String, Int>) {
+        if (own.isEmpty()) return
+        log.info(
+            "{} view(s) name a viewpoint the exchange format lists and ArchiMate 3.2 does not have. Each " +
+                "conforms to a viewpoint of the model's own, viewpoint/<Name>Viewpoint in the model's " +
+                "namespace, which has that name and says nothing else: {}",
+            own.values.sum(),
+            own.entries.sortedByDescending { it.value }
+                .joinToString(", ") { (name, count) -> "'$name' ($count view${if (count == 1) "" else "s"})" },
+        )
     }
 
     /**
      * One warning for every viewpoint name that did not resolve, with how many views used each.
      *
      * Aggregated rather than reported per view, because the values repeat: a real model exported from
-     * an ArchiMate 2.x-era tool gave five distinct unknown names across 65 views, 50 of them
-     * `Introductory`. Sixty-five identical lines say no more than five counted ones and bury everything
-     * else in the log.
+     * an ArchiMate 2.x-era tool gave five distinct names ArchiMate 3.2 does not have across 65 views, 50
+     * of them `Introductory`. Sixty-five identical lines say no more than five counted ones and bury
+     * everything else in the log.
      *
-     * The message names ArchiMate 2.x explicitly, because that is what these values almost always are.
-     * `Introductory`, `Infrastructure`, `Business Function` and `Actor Co-operation` were viewpoints in
-     * ArchiMate 2.1 that 3.x removed or renamed, and there is no mechanical mapping from the old set to
-     * the new one — `Introductory` has no successor at all. Guessing one would put a viewpoint in the
-     * graph that the specification does not have, so the value is dropped and the author told.
+     * What reaches here is a name neither ArchiMate 3.2 nor the exchange format's lists have. Guessing a
+     * viewpoint for it would put one in the graph that nothing defines, so the value is dropped and the
+     * author told.
      */
     private fun reportUnknownViewpoints(unknown: Map<String, Int>) {
         if (unknown.isEmpty()) return
@@ -1295,15 +1340,15 @@ object LinkedArchiEmitter {
             .sortedByDescending { it.value }
             .joinToString(", ") { (name, count) -> "'$name' ($count view${if (count == 1) "" else "s"})" }
         log.warn(
-            "No arch:viewConformsToViewpoint emitted for {} view(s): the viewpoint name is not one of " +
-                "ArchiMate 3.2's {}. Unrecognised: {}. Names like 'Introductory' or 'Business Function' " +
-                "are ArchiMate 2.x viewpoints that 3.x removed or renamed, and there is no mechanical " +
-                "mapping to the current set, so the value is dropped rather than guessed at. Recognised " +
-                "names: {}",
+            "No arch:viewConformsToViewpoint emitted for {} view(s): the viewpoint name is neither one of " +
+                "ArchiMate 3.2's {} nor one the exchange format lists. Unrecognised: {}. The value is " +
+                "dropped rather than guessed at. ArchiMate 3.2's names: {}. Kept as a viewpoint of the " +
+                "model's own: {}",
             unknown.values.sum(),
             ARCHIMATE_VIEWPOINTS.size,
             summary,
             ARCHIMATE_VIEWPOINTS.values.sorted().joinToString(", "),
+            LISTED_VIEWPOINTS.values.joinToString(", "),
         )
     }
 
@@ -1396,6 +1441,34 @@ object LinkedArchiEmitter {
             "readwrite" to "ReadWriteAccess",
             "access" to "Access",
     )
+
+    /**
+     * The viewpoint names the exchange format lists that ArchiMate 3.2 has no viewpoint of, keyed as
+     * [ARCHIMATE_VIEWPOINTS] is, each as the format lists it.
+     *
+     * The 3.x format's list (its `ViewpointsEnum`) keeps three of ArchiMate 3.0's that 3.2 no longer
+     * has. ArchiMate 2.1's (the `viewpointsEnum` of `archimate_v2p1.xsd`) has eight more, which 3.0
+     * removed or renamed; a 2.1 file names them, as the Open Group's ArchiSurance and ArchiMetal case
+     * studies do.
+     *
+     * A view that names one conforms to a viewpoint of the model's own, in the model's namespace —
+     * `{model}/viewpoint/IntroductoryViewpoint`, an `arch:Viewpoint` with the name as its
+     * `skos:prefLabel` — rather than to none. Nothing is translated across specification versions:
+     * `Infrastructure` is not read as 3.2's Technology viewpoint, which would be this converter's
+     * judgement presented as the author's statement. The viewpoint is the one the file names, and
+     * nothing is claimed of it but its name: no concepts it allows, no purpose, and so nothing a
+     * conformance shape can find a view to break.
+     *
+     * Before, such a name was dropped with a warning, and a 2.1 model's views — most of which name one
+     * of these — said nothing of their kind.
+     */
+    private val LISTED_VIEWPOINTS: Map<String, String> = listOf(
+            // The 3.x format's, of ArchiMate 3.0.
+            "Application Platform", "Goal Contribution", "Principles",
+            // ArchiMate 2.1's.
+            "Introductory", "Actor Co-operation", "Business Function", "Business Process", "Application Behavior",
+            "Infrastructure", "Infrastructure Usage", "Landscape Map",
+    ).associateBy { it.lowercase().filter { c -> c.isLetterOrDigit() } }
 
     private val ARCHIMATE_VIEWPOINTS: Map<String, String> = mapOf(
             "organization" to "OrganizationViewpoint",

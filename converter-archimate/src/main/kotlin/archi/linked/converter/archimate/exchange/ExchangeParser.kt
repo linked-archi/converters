@@ -25,6 +25,9 @@ object ExchangeParser {
     private const val XSI_NS = "http://www.w3.org/2001/XMLSchema-instance"
     private const val XML_NS = "http://www.w3.org/XML/1998/namespace"
 
+    /** How ArchiMate 2.1 marks a view node that is a visual group: `type="group"`, exactly so. */
+    private const val GROUP_MARK = "group"
+
     /**
      * What the element holding the folder tree is called, in either version of the format.
      *
@@ -130,15 +133,42 @@ object ExchangeParser {
         return ModelOwn(names.texts, documentations.texts, properties)
     }
 
+    /**
+     * The folder tree of `<organizations>` (`<organization>` in 2.1), and each member's folder path by label.
+     *
+     * An item that names something (`identifierRef`) lists it in the folder it is in, and holds nothing itself:
+     * what is inside it — some tools list an element's parts under it — is read as listed beside it, to any
+     * depth: an item that names something in that folder too, a folder a folder of it, as la-gram's import
+     * reads them. At the top, where such an item is in no folder, neither is what it names nor what the items
+     * under it name. Any other item is a folder, named by its first `<label>` that says
+     * something, each of its other labels another name of it, the first in each language. One no label of which
+     * says something — some tools write their folders so, every label empty — is a folder with no name: what it
+     * holds stays in it, and its part of the path is its place among the folders with no name beside it,
+     * `untitled`, then `untitled-2`, as la-gram's import names it.
+     *
+     * Read without looking ahead: an item's labels come before its items, so a folder's name is known when its
+     * first item starts. Looking ahead for a label took the next `<item>` with it where there was none, and the
+     * folders after such an item left their parent.
+     */
     private fun parseFolders(input: InputStream): Pair<Map<String, String>, List<ExchangeFolder>> {
         val factory = XMLInputFactory.newInstance().applySecureDefaults()
         val reader = factory.createXMLEventReader(input)
         val result = mutableMapOf<String, String>()
         var inOrganizations = false
-        val pathStack = ArrayDeque<String>()          // label path for flat string
-        // Each entry: the label it is named by, its folders and what its items name
-        val folderStack = ArrayDeque<OpenFolder>()
+        // Each `<item>` open: a folder being read, else one that names something (null), which holds nothing:
+        // what is inside it belongs to the folder around it.
+        val open = ArrayDeque<OpenFolder?>()
         val roots = mutableListOf<ExchangeFolder>()
+        // How many folders with no name the top has had so far.
+        var untitledAtTop = 0
+        /** The folders open, outermost first, each with its part of the path settled. */
+        fun folders(): List<OpenFolder> = open.filterNotNull()
+        /** A folder's part of the path: its name's, else, the first time it is asked, its place among the folders with no name beside it. */
+        fun settle(folder: OpenFolder, parent: OpenFolder?) {
+            if (folder.segment != null) return
+            val name = folder.names.texts.firstOrNull()?.value
+            folder.segment = if (name != null) name.slugify() else untitled(if (parent != null) ++parent.untitled else ++untitledAtTop)
+        }
 
         while (reader.hasNext()) {
             val ev = reader.nextEvent()
@@ -154,24 +184,27 @@ object ExchangeParser {
                         // 317-item organization tree and yielded none of it.
                         in ORGANIZATION_ELEMENTS -> inOrganizations = true
                         "item" -> if (inOrganizations) {
+                            // The folder it is in: the nearest around it, past each item that names something.
+                            // It has its name by now: its labels come before its items.
+                            val parents = folders()
+                            val within = parents.lastOrNull()
+                            if (within != null) settle(within, parents.getOrNull(parents.size - 2))
                             val ref = refAttr(s, "identifierRef")
                             if (ref != null) {
-                                if (pathStack.isNotEmpty()) result[ref] = pathStack.joinToString("/")
-                                folderStack.lastOrNull()?.members?.add(ref)
-                                pathStack.addLast("")
-                                folderStack.addLast(OpenFolder(LangString("")))
+                                if (within != null) {
+                                    within.members.add(ref)
+                                    result[ref] = parents.joinToString("/") { it.names.texts.firstOrNull()?.value ?: "" }
+                                }
+                                open.addLast(null)
                             } else {
-                                val identifier = attr(s, "identifier")?.trim()?.takeIf { it.isNotEmpty() }
-                                val label = readItemLabel(reader)
-                                pathStack.addLast(label.value)
-                                folderStack.addLast(OpenFolder(label, identifier))
+                                open.addLast(OpenFolder(attr(s, "identifier")?.trim()?.takeIf { it.isNotEmpty() }))
                             }
                         }
-                        // A label after the one the folder is named by: another name of it, in its language.
-                        // An item's labels come before its items, so the folder open here is the label's.
+                        // A label of the folder open here: its name, or another name of it, in its language. One
+                        // that says nothing is none.
                         "label" -> if (inOrganizations) {
-                            val other = parseLangString(reader, s, "label")
-                            folderStack.lastOrNull()?.takeIf { it.label.value.isNotEmpty() }?.names?.add(other)
+                            val text = parseLangString(reader, s, "label")
+                            open.lastOrNull()?.takeIf { it.segment == null || it.named }?.names?.add(text)
                         }
                     }
                 }
@@ -179,22 +212,21 @@ object ExchangeParser {
                     val e = ev.asEndElement()
                     when (e.name.localPart) {
                         in ORGANIZATION_ELEMENTS -> inOrganizations = false
-                        "item" -> if (inOrganizations && pathStack.isNotEmpty()) {
-                            pathStack.removeLast()
-                            val open = folderStack.removeLast()
-                            val label = open.label.value
-                            if (label.isNotEmpty()) {
-                                val slug = pathStack.joinToString("--") { it.slugify() } +
-                                    (if (pathStack.isEmpty()) "" else "--") + label.slugify()
-                                val folder = ExchangeFolder(
-                                    id = slug, name = label, children = open.children, memberRefs = open.members,
-                                    nameLang = open.label.lang,
-                                    otherNames = open.names.texts.drop(1),
-                                    identifier = open.identifier,
-                                )
-                                if (folderStack.isEmpty()) roots.add(folder)
-                                else folderStack.last().children.add(folder)
-                            }
+                        "item" -> if (inOrganizations && open.isNotEmpty()) {
+                            val folder = open.removeLast() ?: continue
+                            val parents = folders()
+                            settle(folder, parents.lastOrNull())
+                            val name = folder.names.texts.firstOrNull()
+                            val built = ExchangeFolder(
+                                id = (parents.map { it.segment!! } + folder.segment!!).joinToString("--"),
+                                name = name?.value ?: "",
+                                children = folder.children,
+                                memberRefs = folder.members,
+                                nameLang = name?.lang,
+                                otherNames = folder.names.texts.drop(1),
+                                identifier = folder.identifier,
+                            )
+                            if (parents.isEmpty()) roots.add(built) else parents.last().children.add(built)
                         }
                     }
                 }
@@ -204,14 +236,21 @@ object ExchangeParser {
     }
 
     /**
-     * A folder being read: the label it is named by, with its language, its identifier, and what it holds so far.
-     * [names] has each label once a language, the first in each, the one it is named by first.
+     * A folder being read: its labels that say something, one a language, the first naming it; its identifier;
+     * what it holds so far; its part of the path, once settled; and how many folders with no name it holds.
      */
-    private class OpenFolder(val label: LangString, val identifier: String? = null) {
+    private class OpenFolder(val identifier: String? = null) {
         val children = mutableListOf<ExchangeFolder>()
         val members = mutableListOf<String>()
-        val names = LangTexts().apply { add(label) }
+        val names = LangTexts()
+        var segment: String? = null
+        var untitled = 0
+        /** Whether a label named it before its part of the path was settled. */
+        val named: Boolean get() = names.texts.isNotEmpty()
     }
+
+    /** The part of the path of the [n]th folder with no name beside others: `untitled`, `untitled-2`. */
+    private fun untitled(n: Int): String = if (n == 1) "untitled" else "untitled-$n"
 
     private fun String.slugify(): String =
         replace(VARIATION_SELECTORS, "")
@@ -220,20 +259,6 @@ object ExchangeParser {
             .replace('Σ', 'σ').lowercase().replace(NOT_IN_FOLDER_PATH, "-").trim('-')
             // Write é as one character, even if the file has it as an e with an accent after it.
             .let { Normalizer.normalize(it, Normalizer.Form.NFC) }
-
-    private fun readItemLabel(reader: XMLEventReader): LangString {
-        // Peek ahead for a <label> child before any nested <item>: the first names the folder, in its language
-        while (reader.hasNext()) {
-            val ev = reader.nextEvent()
-            if (ev.isStartElement && ev.asStartElement().name.localPart == "label") {
-                return parseLangString(reader, ev.asStartElement(), "label")
-            }
-            // If we hit a nested item or end of this item without finding a label, stop
-            if (ev.isStartElement && ev.asStartElement().name.localPart == "item") return LangString("")
-            if (ev.isEndElement && ev.asEndElement().name.localPart == "item") return LangString("")
-        }
-        return LangString("")
-    }
 
     /**
      * What a property needs of the property definitions: each one's name, by its identifier, and which
@@ -474,14 +499,25 @@ object ExchangeParser {
      * A view node and, after it, every node nested in it, each knowing the node it is nested in
      * ([ExchangeViewNode.parentId]). The exchange format nests a node as a child `<node>` of its
      * container; its bounds stay in the view's coordinates.
+     *
+     * What the node is ([ExchangeViewNode.type]) is its `xsi:type` where it says one, as a 3.x file
+     * does: `Element`, `Container` (a visual group) or `Label` (a note, or a reference to another
+     * view). A node that says none is read as ArchiMate 2.1 (`archimate_v2p1.xsd`) writes one — see
+     * [nodeKind].
+     *
+     * Its fill colour is its `<style>`'s. Some tools write a 2.1 file's straight in the node, a
+     * `<fillColor>` with no `<style>` around it, which the 2.1 schema has no place for: read as the
+     * node's fill where its `<style>` gives none, the first where it has several.
      */
     private fun parseViewNodeRecursive(reader: XMLEventReader, start: StartElement, parentId: String? = null): List<ExchangeViewNode> {
         val result = mutableListOf<ExchangeViewNode>()
         
         val id = requireAttr(start, "identifier", fallback = "id")
         val elementRef = refAttr(start, "elementRef", "element", "ref")
-        // Container (a visual group), Label (a note, or a reference to another view) or Element.
-        val type = xsiTypeLocal(start)
+        val saidType = xsiTypeLocal(start)
+        // ArchiMate 2.1's mark of a group, `type="group"`: a plain attribute, where 3.x writes an xsi:type.
+        val markedType = attr(start, "type")
+        var ownFill: String? = null
         var label: LangString? = null
         var viewRef: String? = null
         var x: Int? = attr(start, "x")?.toIntOrNull()
@@ -506,6 +542,8 @@ object ExchangeParser {
                         // A group's name, a note's text: its first label with text. Nested nodes read their own.
                         "label" -> parseLangString(reader, s, "label").let { if (label == null && it.value.isNotEmpty()) label = it }
                         "style" -> style = parseStyle(reader, s)
+                        // A fill colour straight in the node: a `<style>`'s own is read by parseStyle.
+                        "fillColor" -> ownFill = ownFill ?: cssColour(attr(s, "r"), attr(s, "g"), attr(s, "b"), attr(s, "a"))
                         // The view the node opens, when it is a reference to another view.
                         "viewRef" -> viewRef = viewRef ?: attr(s, "ref")
                         "node" -> {
@@ -521,16 +559,46 @@ object ExchangeParser {
                 }
             }
         }
-        
+        val look = when {
+            ownFill == null || style?.fillColor != null -> style
+            else -> style?.copy(fillColor = ownFill) ?: ExchangeStyle(fillColor = ownFill)
+        }
+
         // Add the main node first
         result.add(
             0,
             ExchangeViewNode(
-                id = id, elementRef = elementRef, x = x, y = y, w = w, h = h, style = style, parentId = parentId,
-                type = type, label = label, viewRef = viewRef,
+                id = id, elementRef = elementRef, x = x, y = y, w = w, h = h, style = look, parentId = parentId,
+                type = nodeKind(saidType, markedType, namesElement = elementRef != null, holdsNodes = result.isNotEmpty()),
+                label = label, viewRef = viewRef,
             ),
         )
         return result
+    }
+
+    /**
+     * What a view node is: its `xsi:type` where it says one, as a 3.x file does.
+     *
+     * A node that says none is read as ArchiMate 2.1 writes one, which has no `xsi:type` on a node. One
+     * that names an element is that element's (`Element`). Of the others, a group (`Container`) is
+     * marked one — `type="group"`, a plain attribute — or holds nodes, as only a group or an element's
+     * node does; any other is a note (`Label`), its label its text.
+     *
+     * Before, such a node kept no type at all, and one that names no element was emitted as a plain
+     * `arch-vis:Node`: a 2.1 view's groups and notes were drawn by no reader, where a 3.x file's are
+     * a ContainerNode and a LabelNode.
+     *
+     * A plain `type` that is not the 2.1 mark is kept as it is said, on a node that says no `xsi:type`:
+     * nothing tells what such a node is, and it stays a plain Node unless it names an element.
+     */
+    internal fun nodeKind(saidType: String?, markedType: String?, namesElement: Boolean, holdsNodes: Boolean): String? {
+        val said = saidType ?: markedType
+        return when {
+            said != null && said != GROUP_MARK -> said
+            namesElement -> "Element"
+            said == GROUP_MARK || holdsNodes -> "Container"
+            else -> "Label"
+        }
     }
 
     private fun parseViewNode(reader: XMLEventReader, start: StartElement): ExchangeViewNode {
