@@ -90,6 +90,14 @@ converters writes.
 
 Folders of one name side by side are one folder, which keeps the first identifier given.
 
+A folder's path has the names of the folders it is in, from the top, and its own, joined with `--`. Each name is in
+lower case and keeps the letters and digits of every script, and each run of other characters becomes one hyphen. The
+folder *Kunden & Märkte* in the folder *Geschäft* has the path `geschäft--kunden-märkte`.
+
+Releases up to 1.4.1 kept only the letters `a` to `z` and the digits `0` to `9`. The path of the same folder was
+`gesch-ft--kunden-m-rkte`, and folders side by side with names in another script, such as Greek or Cyrillic, became
+one folder. When you convert a file again, the IRIs of such folders change.
+
 For example, converted with `--base https://example.org/la/ --model-id rental`:
 
 ```xml

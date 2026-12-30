@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Changed — ArchiMate: a folder's IRI keeps the letters of every script
+
+- **Folders side by side with names in another script stay separate.** The path of a folder, which its IRI ends in,
+  kept only the letters `a` to `z` and the digits `0` to `9`. A name in Greek, Cyrillic or Japanese left nothing, so
+  all such folders side by side had the same IRI, for example `{ns}folder/` at the top. They became one folder, with
+  the names of all of them and everything they hold. Two folders whose names have the same number, such as *Процеси
+  2026* and *Роли 2026*, became one too.
+- **The IRIs of folders change when their names have letters outside `a` to `z`.** The letters and digits of every
+  script stay now, in lower case: *Métier* is `{ns}folder/métier`, where it was `{ns}folder/m-tier`. The folder's
+  `skos:notation` changes with its IRI. If you keep such an IRI somewhere, for example in a query, convert the file
+  again and replace it. No other folder's IRI changes, and no element's, relationship's or view's.
+
 ## 1.4.1 — 2026-12-25
 
 ### Security — libraries with published advisories are raised to versions with the fixes
