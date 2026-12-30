@@ -156,7 +156,7 @@ is therefore never changed, and an ID that is not one gets an IRI rather than an
 
 | Converter | Local IDs percent-encoded |
 |-----------|---------------------------|
-| ArchiMate | Every segment, as it always has — `URLEncoder.encode(…, UTF_8)` with `+` rewritten to `%20` — so that la-gram's Exchange import, which encodes the same way, gives the same local names |
+| ArchiMate | Every segment, as it always has — `URLEncoder.encode(…, UTF_8)` with `+` rewritten to `%20` — so that la-gram's Exchange import, which encodes the same way, gives the same local names. A folder's path is the exception: it is written as it is, because it has only letters, digits and hyphens |
 | BPMN | Never needed: BPMN `id` values are XML `NCName`s |
 | PlantUML | Never needed: `slugify()` restricts IDs to `[A-Za-z0-9_\-.]`, and it is applied to the code as well as to a display name, since an entity written without an `as` clause takes the display text as its code |
 | Structurizr | A view `key` of `System Landscape` becomes `view/System%20Landscape` |

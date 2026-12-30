@@ -468,7 +468,7 @@ rewritten to `%20`. A plain ID therefore keeps its IRI.
 
 | Converter | Local IDs percent-encoded |
 |-----------|---------------------------|
-| ArchiMate | Every segment, through its own `URLEncoder.encode(…, UTF_8)`, as la-gram's Exchange import does |
+| ArchiMate | Every segment except a folder's path, through its own `URLEncoder.encode(…, UTF_8)`, as la-gram's Exchange import does. A folder's path is written as it is, because it has only letters, digits and hyphens |
 | BPMN | Never needed: BPMN `id` values are XML `NCName`s, which cannot contain spaces or `/` |
 | PlantUML | Never needed: `slugify()` already restricts IDs to `[A-Za-z0-9_\-.]` |
 | Structurizr | A view `key` of `System Landscape` becomes `view/System%20Landscape` |
