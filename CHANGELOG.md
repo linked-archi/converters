@@ -67,6 +67,12 @@ file writes it ([Diagram geometry](docs/converters/archimate.md#diagram-geometry
   such an item in *Business* was `folder/processes`; it is `folder/business--processes`. Reconvert a file whose
   folders have items with no label: their folders' IRIs move to where the file puts them.
 
+### Deprecated — `--emit-skos-notation`, the old name of `--emit-identifiers`
+
+1.4.0 announced that the release after it would no longer accept this name. This release still accepts it, so that
+scripts that use it go on working. A later release will remove it: use `--emit-identifiers` instead, and
+`--no-emit-identifiers` for `--no-emit-skos-notation`.
+
 ## 1.4.1 — 2026-12-25
 
 ### Security — libraries with published advisories are raised to versions with the fixes

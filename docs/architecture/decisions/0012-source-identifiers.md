@@ -92,9 +92,9 @@ one release with a note for readers of each.
 ### One option
 
 `--emit-identifiers` switches both on and off, as `--emit-skos-notation` did: the identifier, and the
-composed name where there is one. `--emit-skos-notation` is accepted as another name for it in this
-release, and is removed in the one after. In the BPMN converter the option is off by default, as it
-was, and an id is then written as `bpmn:id`.
+composed name where there is one. `--emit-skos-notation` is still accepted as another name for it. A
+later release will remove that name. In the BPMN converter the option is off by default, as it was,
+and an id is then written as `bpmn:id`.
 
 ## Consequences
 
