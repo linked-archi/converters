@@ -126,6 +126,16 @@ class ArchiMateFolderNamesTest {
     }
 
     @Test
+    fun `a capital sigma gives the same letter everywhere in a name, so that la-gram makes the same path`() {
+        // In lower case, Σ is ς at the end of a word. Java and JavaScript do not always agree on where a word ends.
+        assertEquals("πελατησ", pathOf("ΠΕΛΑΤΗΣ"))
+        assertEquals("ρολοσ-α", pathOf("ΡΟΛΟΣ-Α"))
+        assertEquals("ρολοσ-α", pathOf("ΡΟΛΟΣ: Α"))
+        // A name that has ς keeps it.
+        assertEquals("πελάτες", pathOf("Πελάτες"))
+    }
+
+    @Test
     fun `an invisible character that chooses the drawing of a letter is left out, because an IRI cannot have it`() {
         // 葛 with a variation selector after it, U+E0100, as names of places in Japan are written.
         assertEquals("葛飾区", pathOf("葛\uDB40\uDD00飾区"))

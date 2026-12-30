@@ -214,7 +214,10 @@ object ExchangeParser {
     }
 
     private fun String.slugify(): String =
-        replace(VARIATION_SELECTORS, "").lowercase().replace(NOT_IN_FOLDER_PATH, "-").trim('-')
+        replace(VARIATION_SELECTORS, "")
+            // Write Σ as σ first. In lower case it would be ς at the end of a word, and la-gram, which runs on
+            // JavaScript, does not always agree with Java on where a word ends.
+            .replace('Σ', 'σ').lowercase().replace(NOT_IN_FOLDER_PATH, "-").trim('-')
             // Write é as one character, even if the file has it as an e with an accent after it.
             .let { Normalizer.normalize(it, Normalizer.Form.NFC) }
 
