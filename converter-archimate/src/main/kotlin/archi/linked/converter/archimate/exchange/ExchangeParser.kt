@@ -1,6 +1,7 @@
 package archi.linked.converter.archimate.exchange
 
 import java.io.InputStream
+import java.text.Normalizer
 import javax.xml.namespace.QName
 import javax.xml.stream.XMLInputFactory
 import javax.xml.stream.XMLEventReader
@@ -33,6 +34,25 @@ object ExchangeParser {
      * indistinguishable from one that has no folders.
      */
     private val ORGANIZATION_ELEMENTS = setOf("organizations", "organization")
+
+    /**
+     * Matches each run of characters that becomes one hyphen in a folder's path. The path is the end of the folder's
+     * IRI and its `skos:notation`.
+     *
+     * The letters and digits of every script stay, and so do the marks that belong to a letter, such as an accent.
+     * If only the letters a to z stayed, *Métier* would be `m-tier`, and all folders side by side with Greek names
+     * would have the same path and become one folder. A mark after a replaced character goes with it.
+     *
+     * la-gram names the folders of an Exchange file by the same rule, so that importing a file and converting it give
+     * a folder the same IRI. A change here needs the same change there.
+     */
+    private val NOT_IN_FOLDER_PATH = Regex("""(?:[^\p{L}\p{Mn}\p{Mc}\p{N}]\p{M}*)+""")
+
+    /**
+     * Matches the variation selectors: invisible characters that choose between two drawings of the character before
+     * them. An IRI cannot have those from U+E0100 on (RFC 3987).
+     */
+    private val VARIATION_SELECTORS = Regex("""[\x{FE00}-\x{FE0F}\x{E0100}-\x{E01EF}]""")
 
     private enum class Section { NONE, ELEMENTS, RELATIONSHIPS, VIEWS }
 
@@ -194,7 +214,9 @@ object ExchangeParser {
     }
 
     private fun String.slugify(): String =
-        trim().lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
+        replace(VARIATION_SELECTORS, "").lowercase().replace(NOT_IN_FOLDER_PATH, "-").trim('-')
+            // Write é as one character, even if the file has it as an e with an accent after it.
+            .let { Normalizer.normalize(it, Normalizer.Form.NFC) }
 
     private fun readItemLabel(reader: XMLEventReader): LangString {
         // Peek ahead for a <label> child before any nested <item>: the first names the folder, in its language
