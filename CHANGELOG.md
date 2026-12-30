@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 — 2026-12-30
 
 ### Changed — ArchiMate: a folder's IRI keeps the letters of every script
 
