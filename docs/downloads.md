@@ -1,13 +1,27 @@
 # Downloads
 
-## Current release — 1.4.1
+## Current release — 1.5.0
 
-Released **2026-12-25**. This is a security release: upgrade from any earlier version.
+Released **2026-12-30**. Only the ArchiMate converter changes. The other seven tools are the
+same as in 1.4.1, apart from the version that they report and write into the provenance.
 
 !!! warning "Requires a Java 25 runtime"
     RDF4J 6.0.0 ships Java 25 bytecode, so the JARs do not start on JRE 21 —
     they fail with `UnsupportedClassVersionError`. Install a JRE 25+ (Temurin,
     Corretto, or any OpenJDK 25) before upgrading.
+
+!!! warning "ArchiMate: the IRIs of some folders change"
+    When you convert an ArchiMate file again, a folder gets a new IRI in two cases:
+
+    - Its name has letters outside `a` to `z`. *Métier* is `{ns}folder/métier`, where it
+      was `{ns}folder/m-tier`.
+    - It is in another folder, after a folder with no label. *Processes*, after such a
+      folder in *Business*, is `{ns}folder/business--processes`, where it was
+      `{ns}folder/processes`.
+
+    The folders in such a folder change with it. If you keep one of these IRIs somewhere,
+    for example in a query, replace it. The IRIs of all other folders, and those of
+    elements, relationships and views, stay the same.
 
 !!! warning "Upgrading from 1.3.0 or earlier: identifiers moved in 1.4.0"
     Since 1.4.0, what a source identifies a thing by is a `dcterms:identifier`, in
@@ -16,20 +30,18 @@ Released **2026-12-25**. This is a security release: upgrade from any earlier ve
     or both for graphs converted before and after. The
     [Release Notes](changelog.md) list the other changes of 1.4.0.
 
-What changed in this release:
+What changed in the ArchiMate converter:
 
-- **Security fixes in the bundled libraries.** All eight tools bundled versions of
-  Jackson, Apache HttpClient, Guava, zstd-jni and brotli4j that have published
-  security advisories, some of them critical. They now bundle versions with the
-  fixes.
-- **PlantUML 1.2026.0.** A script link in an `@startdot` diagram could reach the
-  SVG that `render` writes. PlantUML no longer draws these diagrams as SVG, so
-  `render` skips them. The ids inside the SVGs change, and diagrams that include
-  PlantUML's ArchiMate or AWS library give a slightly different graph.
-- **The container image** installs Alpine's security updates when it is built.
-
-All other sources give the same graphs as with 1.4.0, apart from the provenance,
-which names the new version.
+- **Folders with names in any script stay separate.** In 1.4.1, folders side by side with
+  Greek, Cyrillic or Japanese names became one folder.
+- **Folders with no name are kept**, with everything they list. 1.4.1 left them out. Their
+  IRIs end in `untitled`, `untitled-2` and so on.
+- **What is listed under an item that names an element** is now in the folder of that
+  element. 1.4.1 did not read it.
+- **Groups and notes in the views of an ArchiMate 2.1 file** are written as groups and
+  notes, so that they can be drawn. A fill colour written straight in a node is read.
+- **A viewpoint that ArchiMate 3.2 does not have**, such as *Landscape Map*, is kept as a
+  viewpoint of the model. 1.4.1 dropped it with a warning.
 
 Full list: [Release Notes](changelog.md).
 
@@ -37,7 +49,7 @@ Verify what you downloaded:
 
 ```bash
 java -jar bpmn2linkedarchi.jar --version
-# bpmn2linkedarchi 1.4.1
+# bpmn2linkedarchi 1.5.0
 ```
 
 ## Where to get it
@@ -57,7 +69,7 @@ archives, all eight executable JARs, `SHA256SUMS`, `VERSION`, `SOURCE_REVISION`,
 `SOURCE_URL`, and `IMAGE_REF`. The latter contains the GHCR image digest.
 
 ```bash
-VERSION=1.4.1
+VERSION=1.5.0
 assets="https://github.com/linked-archi/converters/releases/download/v$VERSION"
 curl -fLO "$assets/linked-archi-converters-$VERSION.tar"
 curl -fLO "$assets/SHA256SUMS"
@@ -124,7 +136,7 @@ Pages downloads directory. `VERSION` alone does not distinguish main builds.
 When repackaging JARs, pass their source metadata into your image:
 
 ```bash
-BASE_URL=https://github.com/linked-archi/converters/releases/download/v1.4.1
+BASE_URL=https://github.com/linked-archi/converters/releases/download/v1.5.0
 VERSION=$(curl -fsSL "$BASE_URL/VERSION")
 SOURCE_REVISION=$(curl -fsSL "$BASE_URL/SOURCE_REVISION")
 SOURCE_URL=$(curl -fsSL "$BASE_URL/SOURCE_URL")
@@ -144,13 +156,13 @@ The public image is `ghcr.io/linked-archi/converters` and includes Java 25.
 
 | Reference | Content |
 |-----------|---------|
-| `:1.4.1` / `:v1.4.1` | The 1.4.1 release |
+| `:1.5.0` / `:v1.5.0` | The 1.5.0 release |
 | `:latest` | Latest main build |
 | `:<commit-sha>` | A main build identified by its eight-character SHA |
 | `@sha256:…` | Exact image content; use the release's `IMAGE_REF` |
 
 ```bash
-assets=https://github.com/linked-archi/converters/releases/download/v1.4.1
+assets=https://github.com/linked-archi/converters/releases/download/v1.5.0
 IMAGE_REF="$(curl -fsSL "$assets/IMAGE_REF")"
 docker pull "$IMAGE_REF"
 docker run --rm -v "$PWD:/work" -w /work "$IMAGE_REF" \
