@@ -12,7 +12,8 @@
 - **The IRIs of folders change when their names have letters outside `a` to `z`.** The letters and digits of every
   script stay now, in lower case: *Métier* is `{ns}folder/métier`, where it was `{ns}folder/m-tier`. The folder's
   `skos:notation` changes with its IRI. If you keep such an IRI somewhere, for example in a query, convert the file
-  again and replace it. No other folder's IRI changes, and no element's, relationship's or view's.
+  again and replace it. This change leaves the IRIs of all other folders as they are, and those of elements,
+  relationships and views.
 
 ### Changed — ArchiMate: what an item that names something lists is beside it
 
